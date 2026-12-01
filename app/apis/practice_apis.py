@@ -31,9 +31,9 @@ user_list = [                                                   # 기본 회원 
 
 # ===== API 2: 회원 단건 조회 =====
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import HTTPException, status
 
-@router.get("/users/{user_id}")
+@router.get("/users/{user_id}", summary="회원 단건 조회 API")
 def get_user(user_id: int):
     for user in user_list:
         if user["id"] == user_id:
