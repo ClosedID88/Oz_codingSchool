@@ -43,9 +43,9 @@ def get_user(user_id: int):
                 "age": user["age"],
                 "email": user["email"],                
 			}
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="해당 회원을 찾을 수 없습니다.",
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="해당 회원을 찾을 수 없습니다.",
 		)
 
 # ===== API 3: 회원 추가 =====
