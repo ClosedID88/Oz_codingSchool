@@ -27,7 +27,9 @@ user_list = [                                                   # 기본 회원 
 ]
 
 # ===== API 1: 회원 목록 조회 =====
-
+@router.get("/users")
+async def get_users():
+    return user_list
 
 # ===== API 2: 회원 단건 조회 =====
 
