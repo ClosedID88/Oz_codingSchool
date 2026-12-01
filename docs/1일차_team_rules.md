@@ -26,7 +26,6 @@
 - `main` : 배포용 브랜치로, **🚨직접 push를 금지🚨**
 - `develop` : 개발 통합 브랜치로, 기능 완료 후 PR을 통해서만 merge
 - `feature/기능명` : 기능 개발 시 사용 (예: `feature/login`, `feature/main-page`)
-- `fix/버그명` : 버그 수정 시 사용 (예: `fix/header-layout`)
 
 ### 2. 커밋 메시지 컨벤션
 - 형식은 `타입: 작업 내용`으로 작성 (예: `feat: 로그인 폼 UI 구현`)
