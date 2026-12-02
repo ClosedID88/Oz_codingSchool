@@ -98,7 +98,10 @@ class UserUpdateResponse(BaseModel):
 
 
 # 모든 항목이 입력되지 않은 경우 400 Bad Request를  응답으로 반환합니다.
-@router.patch("/users/{user_id}", response_model=UserUpdateResponse)   # 부분 수정 = PATCH
+@router.patch(                                                 # 부분 수정 = PATCH
+        "/users/{user_id}",
+        summary = "회원 정보 수정 API",
+        response_model=UserUpdateResponse)
 def patch_user(user_id: int, body: UserUpdateRequest):          # user_id는 경로에서, body는 Request Body에서
     if body.age is None and body.email is None and body.password is None:   # 모든 항목이 입력되지 않았으면
         raise HTTPException(status_code=400, detail="수정할 항목을 1개 이상 입력하세요.")   # 400 Bad Request
