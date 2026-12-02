@@ -48,6 +48,22 @@ async def get_users():
 
 # ===== API 2: 회원 단건 조회 =====
 
+from fastapi import HTTPException, status
+
+@router.get("/users/{user_id}", summary="회원 단건 조회 API")
+def get_user(user_id: int):
+    for user in user_list:
+        if user["id"] == user_id:
+            return {
+                "id":user["id"],
+                "name": user["name"],
+                "age": user["age"],
+                "email": user["email"],                
+			}
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="해당 회원을 찾을 수 없습니다.",
+		)
 
 # ===== API 3: 회원 추가 =====
 
