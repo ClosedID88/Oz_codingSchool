@@ -90,7 +90,7 @@ class UserUpdateRequest(BaseModel):
     email: str | None = None
     password: str | None = None
 
-class UserUpdateResponse(BaseModel):
+class UserResponse(BaseModel):
     id: int
     name: str
     age: int
@@ -101,7 +101,7 @@ class UserUpdateResponse(BaseModel):
 @router.patch(                                                 # 부분 수정 = PATCH
         "/users/{user_id}",
         summary = "회원 정보 수정 API",
-        response_model=UserUpdateResponse)
+        response_model=UserResponse)
 def patch_user(user_id: int, body: UserUpdateRequest):          # user_id는 경로에서, body는 Request Body에서
     if body.age is None and body.email is None and body.password is None:   # 모든 항목이 입력되지 않았으면
         raise HTTPException(status_code=400, detail="수정할 항목을 1개 이상 입력하세요.")   # 400 Bad Request
