@@ -27,7 +27,24 @@ user_list = [                                                   # 기본 회원 
 ]
 
 # ===== API 1: 회원 목록 조회 =====
+from pydantic import BaseModel
 
+
+# 응답 데이터에서 비밀번호 노출 방지
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    age: int
+    email: str
+
+
+@router.get(
+    "/users",
+    summary="회원 목록 조회 API",
+    response_model=list[UserResponse]
+)
+async def get_users():
+    return user_list
 
 # ===== API 2: 회원 단건 조회 =====
 
