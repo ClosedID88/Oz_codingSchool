@@ -177,6 +177,92 @@ def create_user_handler(user: UserCreate):
 
 
 # ===== API 4: 회원 수정 =====
+from fastapi import HTTPException
+from pydantic import BaseModel 
 
+import re
+
+# 비밀번호 길이 및 대소문자, 특수문자 포함 여부 검증
+def validate_password(password: str):
+    if len(password) < 8:
+        raise HTTPException(status_code=400, detail="비밀번호는 8자 이상으로 입력하세요.")
+    if len(password) > 20:
+        raise HTTPException(status_code=400, detail="비밀번호는 20자 이하로 입력하세요.")
+    if not re.search(r"[A-Z]", password):
+        raise HTTPException(status_code=400, detail="비밀번호는 대문자가 1개 이상 필요합니다.")
+    if not re.search(r"[a-z]", password):
+        raise HTTPException(status_code=400, detail="비밀번호는 소문자가 1개 이상 필요합니다.")
+    if not re.search(r"[^A-Za-z0-9\s]", password):
+        raise HTTPException(status_code=400, detail="비밀번호는 특수문자가 1개 이상 필요합니다.")
+
+
+EMAIL_REGEX = (
+    r"^"                    # 시작
+    r"[A-Za-z0-9._%+-]+"    # 아이디
+    r"@"                    # @
+    r"[A-Za-z0-9.-]+"       # 도메인
+    r"\."                   # .
+    r"[A-Za-z]{2,}"         # 영어 2글자 이상
+    r"$"                    # 끝
+)									
+
+# email 형식은 정규표현식을 활용하여 검증해야함. 최대 30자
+def validate_email(email: str):
+    if len(email) > 30:
+        raise HTTPException(status_code=400, detail="이메일은 30자 이하로 입력하세요.")
+    if not re.fullmatch(EMAIL_REGEX, email):
+        raise HTTPException(status_code=400, detail="올바른 이메일 형식이 아닙니다.")
+
+# 이메일 중복 검사
+def check_email_duplicate(email: str):
+    for user in user_list:
+        if user["email"] == email:
+            raise HTTPException(status_code=400, detail="이미 사용 중인 이메일입니다.")
+
+# 나이 검증
+def validate_age(age: int):
+    if age < 14:
+        raise HTTPException(status_code=400, detail="나이는 14세 이상이어야 합니다.")
+
+
+# 각 항목은 필수 입력이 아니며 입력된 항목만 회원 정보 수정에 반영합니다.
+class UserUpdateRequest(BaseModel):
+    age: int | None = None
+    email: str | None = None
+    password: str | None = None
+
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    age: int
+    email: str
+
+
+# 모든 항목이 입력되지 않은 경우 400 Bad Request를  응답으로 반환합니다.
+@router.patch(                                                 # 부분 수정 = PATCH
+        "/users/{user_id}",
+        summary = "회원 정보 수정 API",
+        response_model=UserResponse)
+def patch_user(user_id: int, body: UserUpdateRequest):          # user_id는 경로에서, body는 Request Body에서
+    if body.age is None and body.email is None and body.password is None:   # 모든 항목이 입력되지 않았으면
+        raise HTTPException(status_code=400, detail="수정할 항목을 1개 이상 입력하세요.")   # 400 Bad Request
+
+    if body.age is not None:                                    # 입력된 항목만 검사
+        validate_age(body.age)                                  # 공통 함수: 14세 이상
+    if body.email is not None:
+        validate_email(body.email)                              # 공통 함수: 30자 이하 + 정규식 형식
+    if body.password is not None:
+        validate_password(body.password)                        # 공통 함수: 8~20자 + 대·소문자·특수문자
+
+    for stored_user in user_list:                               # 저장된 회원 목록에서
+        if stored_user["id"] == user_id:                        # 수정할 회원을 찾으면
+            if body.age is not None:                            # 입력된 항목만 반영
+                stored_user["age"] = body.age
+            if body.email is not None:
+                stored_user["email"] = body.email
+            if body.password is not None:
+                stored_user["password"] = body.password
+            return stored_user                                  # response_model이 password를 빼고 응답
+    raise HTTPException(status_code=404, detail="해당 회원을 찾을 수 없습니다.")   # 해당 회원이 없으면 404
 
 # ===== API 5: 회원 삭제 =====
