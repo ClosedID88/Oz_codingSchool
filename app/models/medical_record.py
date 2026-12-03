@@ -14,7 +14,11 @@ class MedicalRecord(Base):
     __tablename__ = "medical_records"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    patient_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("patients.id"), nullable=False)
+    patient_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("patients.id", ondelete="CASCADE"),
+        nullable=False,
+    )
     chart_number: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
     symptoms: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
