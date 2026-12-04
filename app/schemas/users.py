@@ -87,6 +87,7 @@ class UserListItem(BaseModel):                         # 3.5 회원 목록 (요�
     department: Department
     gender: Gender
     phone_number: str
+    role: Role                                         # 팀 합의: 화면의 권한 선택칸에 필요해서 추가
     is_active: bool
 
 
