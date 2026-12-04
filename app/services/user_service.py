@@ -17,7 +17,7 @@ def not_implemented() -> None:                                  # 구현 전 함
     raise HTTPException(status_code=501, detail="아직 구현되지 않았습니다.")
 
 
-# ===== TODO [A] 회원가입 (REQ-USER-001, 설계 3.1) =====
+# ===== [A] 회원가입 (REQ-USER-001, 설계 3.1) =====
 async def signup(db: AsyncSession, data: SignupRequest) -> User:
     # 1. 이메일 중복 확인
     if await user_repository.get_user_by_email(db, data.email) is not None:      # 같은 이메일 회원이 있으면
@@ -81,7 +81,7 @@ async def update_me(db: AsyncSession, user: User, data: MeUpdateRequest) -> User
     not_implemented()
 
 
-# ===== TODO [A] 비밀번호 변경 (REQ-USER-008, 설계 3.9) =====
+# ===== [A] 비밀번호 변경 (REQ-USER-008, 설계 3.9) =====
 async def change_password(db: AsyncSession, user: User, data: PasswordChangeRequest) -> None:
     # 1. 기존 비밀번호 확인
     if user.hashed_password is None or not security.verify_password(
