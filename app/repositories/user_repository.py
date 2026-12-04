@@ -33,5 +33,7 @@ async def save_user(db: AsyncSession, user: User) -> User:
 #   - department: 부서가 같은 회원
 #   - 둘 다 없으면 전체 회원
 
-# TODO [D] 회원 삭제 (REQ-USER-009)
-#   async def delete_user(db: AsyncSession, user: User) -> None:
+# [D] 회원 삭제 (REQ-USER-009)
+async def delete_user(db: AsyncSession, user: User) -> None:
+    await db.delete(user)
+    await db.commit()
