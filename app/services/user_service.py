@@ -83,9 +83,15 @@ async def update_me(db: AsyncSession, user: User, data: MeUpdateRequest) -> User
 
 # ===== TODO [A] 비밀번호 변경 (REQ-USER-008, 설계 3.9) =====
 async def change_password(db: AsyncSession, user: User, data: PasswordChangeRequest) -> None:
-    # 1. current_password가 기존 비밀번호와 다르면 → 400
-    # 2. new_password를 암호화해서 저장
-    not_implemented()
+    # 1. 기존 비밀번호 확인
+    if user.hashed_password is None or not security.verify_password(
+        data.current_password, user.hashed_password                   # 입력한 기존 비밀번호 vs DB에 저장된 해시
+    ):
+        raise HTTPException(status_code=400, detail="기존 비밀번호가 일치하지 않습니다.")
+
+    # 2. 새 비밀번호를 암호화해서 저장
+    user.hashed_password = security.hash_password(data.new_password)  # 새 비밀번호 규칙은 schema가 이미 검사함
+    await user_repository.save_user(db, user)                         # commit까지 해야 DB에 반영됨
 
 
 # ===== TODO [D] 회원 탈퇴 (REQ-USER-009, 설계 3.10) =====
