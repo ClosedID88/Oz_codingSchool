@@ -266,3 +266,16 @@ def patch_user(user_id: int, body: UserUpdateRequest):          # user_id는 경
     raise HTTPException(status_code=404, detail="해당 회원을 찾을 수 없습니다.")   # 해당 회원이 없으면 404
 
 # ===== API 5: 회원 삭제 =====
+from fastapi import HTTPException                               # 에러 응답 (팀 방식대로 구역 안에서 import)
+
+@router.delete(
+    "/users/{user_id}",
+    summary="회원 삭제 API",                                     # Swagger 표시 설명 (1~4번과 통일)
+    status_code=204,                                            # 삭제 성공 = 204 No Content
+)
+def delete_user(user_id: int):                                  # user_id는 Path Parameter로 받음
+    for user in user_list:                                      # 회원 목록에서
+        if user["id"] == user_id:                               # 삭제할 회원을 찾으면
+            user_list.remove(user)                              # 목록에서 제거
+            return                                              # 204는 응답 본문이 없으므로 아무것도 반환하지 않음
+    raise HTTPException(status_code=404, detail="해당 회원을 찾을 수 없습니다.")   # 못 찾으면 404 (2·4번과 메시지 통일)
