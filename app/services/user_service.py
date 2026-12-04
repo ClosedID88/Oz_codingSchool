@@ -19,11 +19,27 @@ def not_implemented() -> None:                                  # 구현 전 함
 
 # ===== TODO [A] 회원가입 (REQ-USER-001, 설계 3.1) =====
 async def signup(db: AsyncSession, data: SignupRequest) -> User:
-    # 1. 이메일 중복 → 400 (user_repository.get_user_by_email)
-    # 2. 휴대폰 번호 중복 → 400 (user_repository.get_user_by_phone_number)
-    # 3. User 생성: 비밀번호는 security.hash_password로 암호화, role=Role.PENDING
-    # 4. user_repository.save_user로 저장 후 반환
-    not_implemented()
+    # 1. 이메일 중복 확인
+    if await user_repository.get_user_by_email(db, data.email) is not None:      # 같은 이메일 회원이 있으면
+        raise HTTPException(status_code=400, detail="이미 가입된 이메일입니다.")
+
+    # 2. 휴대폰 번호 중복 확인
+    if await user_repository.get_user_by_phone_number(db, data.phone_number) is not None:
+        raise HTTPException(status_code=400, detail="이미 가입된 휴대폰 번호입니다.")
+
+    # 3. User 생성
+    user = User(
+        email=data.email,
+        hashed_password=security.hash_password(data.password),   # 비밀번호는 암호화해서 저장 (원문 저장 금지)
+        name=data.name,
+        department=data.department,                               # 스키마에서 이미 enum으로 바뀌어 있음
+        gender=data.gender,
+        phone_number=data.phone_number,
+        role=Role.PENDING,                                        # 가입 직후는 승인 대기, 관리자가 나중에 바꿈
+    )
+
+    # 4. 저장 후 반환 (router가 UserResponse 항목만 골라서 응답 → 비밀번호는 응답에 안 나감)
+    return await user_repository.save_user(db, user)
 
 
 # ===== TODO [B] 로그인 (REQ-USER-002, 설계 3.2) =====
