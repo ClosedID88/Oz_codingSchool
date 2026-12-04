@@ -59,10 +59,24 @@ async def update_role(db: AsyncSession, data: RoleUpdateRequest) -> User:
 
 # ===== TODO [D] 회원 정보 수정 (REQ-USER-007, 설계 3.8) =====
 async def update_me(db: AsyncSession, user: User, data: MeUpdateRequest) -> User:
-    # 1. 입력한 값만 바꾸기 (None이면 그대로 둠)
-    # 2. 휴대폰 번호를 바꿀 때, 다른 회원이 쓰는 번호면 → 400
-    # 3. save_user로 저장 후 반환
-    not_implemented()
+    # 휴대폰 번호 중복 확인
+    if data.phone_number is not None:
+        existing_user = await user_repository.get_user_by_phone_number(
+            db, data.phone_number
+        )
+        if existing_user is not None and existing_user.id != user.id:
+            raise HTTPException(
+                status_code=400,
+                detail="이미 사용 중인 휴대폰 번호입니다."
+            )
+        user.phone_number = data.phone_number
+
+    # 부서 수정
+    if data.department is not None:
+        user.department = data.department
+
+    # 변경된 회원 정보 저장 및 반환
+    return await user_repository.save_user(db, user)
 
 
 # ===== TODO [A] 비밀번호 변경 (REQ-USER-008, 설계 3.9) =====
@@ -74,6 +88,5 @@ async def change_password(db: AsyncSession, user: User, data: PasswordChangeRequ
 
 # ===== TODO [D] 회원 탈퇴 (REQ-USER-009, 설계 3.10) =====
 async def withdraw(db: AsyncSession, user: User) -> None:
-    # 1. user_repository.delete_user 호출 (repository의 TODO [D]도 같이 구현)
+    await user_repository.delete_user(db, user)
     #    쿠키 삭제는 router에서 함
-    not_implemented()
