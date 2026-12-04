@@ -1,6 +1,6 @@
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from app.models.enums import Department
 from app.models.users import User
 
 
@@ -27,11 +27,17 @@ async def save_user(db: AsyncSession, user: User) -> User:
 
 
 # ===== 각자 구현 =====
-# TODO [C] 회원 목록 조회 (REQ-USER-004)
-#   async def get_users(db: AsyncSession, query: str | None, department: Department | None) -> list[User]:
-#   - query: 이름 또는 이메일에 포함된 회원 (설계 문서 3.5)
-#   - department: 부서가 같은 회원
-#   - 둘 다 없으면 전체 회원
+# [C] 회원 목록 조회 (REQ-USER-004)
+async def get_users(db: AsyncSession, query: str | None, department: Department | None) -> list[User]:
+    stmt = select(User)                                         # 1. 기본: 전체 회원
+    if query:                                                   # 2. 이름 또는 이메일에 검색어가 들어간 회원만
+        stmt = stmt.where(or_(User.name.contains(query), User.email.contains(query)))
+    if department:                                              # 3. 고른 부서 회원만
+        stmt = stmt.where(User.department == department)
+    stmt = stmt.order_by(User.id)                               # 4. ID 순서대로 정렬
+    result = await db.execute(stmt)
+    return list(result.scalars().all())                         # 5. 목록으로 반환
+
 
 # [D] 회원 삭제 (REQ-USER-009)
 async def delete_user(db: AsyncSession, user: User) -> None:

@@ -95,17 +95,21 @@ async def refresh_access_token(db: AsyncSession, refresh_token: str | None) -> s
     # 4. 새 액세스 토큰 반환
     return security.create_access_token(user.id)
 
-# ===== TODO [C] 회원 목록 조회 (REQ-USER-004, 설계 3.5) =====
+# ===== [C] 회원 목록 조회 (REQ-USER-004, 설계 3.5) =====
 async def get_users(db: AsyncSession, query: str | None, department: Department | None) -> list[User]:
-    # 1. user_repository.get_users 호출 (repository의 TODO [C]도 같이 구현)
-    not_implemented()
+    return await user_repository.get_users(db, query, department)   # 검색·필터는 repository에서 처리
 
 
-# ===== TODO [C] 회원 권한 변경 (REQ-USER-005, 설계 3.6) =====
-async def update_role(db: AsyncSession, data: RoleUpdateRequest) -> User:
-    # 1. user_id로 회원 조회, 없으면 → 404
-    # 2. role을 data.new_role로 바꾸고 save_user로 저장 후 반환
-    not_implemented()
+# ===== [C] 회원 권한 변경 (REQ-USER-005, 설계 3.6) =====
+async def update_role(db: AsyncSession, data: RoleUpdateRequest, admin: User) -> User:
+    if data.user_id == admin.id:                                # 1. 관리자 본인 권한은 못 바꿈 → 400
+        raise HTTPException(status_code=400, detail="본인의 권한은 변경할 수 없습니다.")
+    user = await user_repository.get_user_by_id(db, data.user_id)   # 2. 바꿀 회원 찾기
+    if user is None:                                            #    없으면 → 404
+        raise HTTPException(status_code=404, detail="존재하지 않는 사용자입니다.")
+    user.role = data.new_role                                   # 3. 권한 바꾸기
+    return await user_repository.save_user(db, user)            # 4. DB에 저장 후 반환
+
 
 
 # ===== [D] 회원 정보 수정 (REQ-USER-007, 설계 3.8) =====

@@ -22,4 +22,4 @@ async def get_users(
 # 3.6 회원 권한 변경 [C]
 @router.patch("/users/role", response_model=UserResponse)
 async def update_role(data: RoleUpdateRequest, admin: AdminUser, db: DbSession):
-    return await user_service.update_role(db, data)
+      return await user_service.update_role(db, data, admin)    # 본인 권한 변경을 막으려고 admin도 넘김
