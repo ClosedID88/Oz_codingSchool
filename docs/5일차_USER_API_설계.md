@@ -79,7 +79,7 @@ API 요청·응답 값은 프론트엔드(`static/`)가 보내는 값을 기준�
 경로 앞에 공통으로 `/api/v1`이 붙음 (예: `/api/v1/users/signup`)
 
 | 요구사항 | 기능 | 메서드 | 경로 | 인증 | 권한 |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|
 | REQ-USER-001 | 회원가입 | POST | `/users/signup` | ❌ | - |
 | REQ-USER-002 | 로그인 | POST | `/users/login` | ❌ | - |
 | NFR-USER-001 | 토큰 재발급 | POST | `/users/refresh` | 쿠키 | - |
