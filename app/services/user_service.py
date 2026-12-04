@@ -27,22 +27,57 @@ async def signup(db: AsyncSession, data: SignupRequest) -> User:
 
 
 # ===== TODO [B] 로그인 (REQ-USER-002, 설계 3.2) =====
+from fastapi import HTTPException, status
+
 async def login(db: AsyncSession, email: str, password: str) -> tuple[str, str]:
+
     # 1. 이메일로 회원 조회, 없거나 비밀번호 불일치(security.verify_password) → 401
+    user: User | None = await user_repository.get_user_by_email(db, email=email)
+    if not user or not security.verify_password(password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="이메일 또는 비밀번호가 올바르지 않습니다.",
+        )
+    
     # 2. is_active가 False → 403
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="비활성화된 계정입니다.",
+        )
+    
     # 3. (액세스 토큰, 리프레시 토큰) 반환 (security.create_access_token, create_refresh_token)
     #    쿠키 저장은 router에서 함
-    not_implemented()
+
+    access_token = security.create_access_token(user.id)
+    refresh_token = security.create_refresh_token(user.id)
+    return access_token, refresh_token
+
 
 
 # ===== TODO [B] 토큰 재발급 (NFR-USER-001, 설계 3.3) =====
 async def refresh_access_token(db: AsyncSession, refresh_token: str | None) -> str:
-    # 1. 쿠키가 없으면(None) → 401
-    # 2. security.decode_refresh_token으로 user_id 꺼내기 (만료·위조면 자동 401)
-    # 3. 회원이 없거나 비활성이면 → 401
-    # 4. 새 액세스 토큰 반환
-    not_implemented()
 
+    # 1. 쿠키가 없으면(None) → 401
+    if not refresh_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="리프레시 토큰이 없습니다. 다시 로그인해 주세요.",
+        )
+    
+    # 2. security.decode_refresh_token으로 user_id 꺼내기 (만료·위조면 자동 401)
+    user_id: int = security.decode_refresh_token(refresh_token)
+
+    # 3. 회원이 없거나 비활성이면 → 401
+    user: User | None = await user_repository.get_user_by_id(db, user_id=user_id)
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="유효하지 않거나 비활성화된 계정입니다.",
+        )
+    
+    # 4. 새 액세스 토큰 반환
+    return security.create_access_token(user.id)
 
 # ===== TODO [C] 회원 목록 조회 (REQ-USER-004, 설계 3.5) =====
 async def get_users(db: AsyncSession, query: str | None, department: Department | None) -> list[User]:
