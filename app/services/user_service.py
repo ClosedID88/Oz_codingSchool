@@ -57,7 +57,7 @@ async def update_role(db: AsyncSession, data: RoleUpdateRequest) -> User:
     not_implemented()
 
 
-# ===== TODO [D] 회원 정보 수정 (REQ-USER-007, 설계 3.8) =====
+# ===== [D] 회원 정보 수정 (REQ-USER-007, 설계 3.8) =====
 async def update_me(db: AsyncSession, user: User, data: MeUpdateRequest) -> User:
     # 휴대폰 번호 중복 확인
     if data.phone_number is not None:
@@ -67,7 +67,7 @@ async def update_me(db: AsyncSession, user: User, data: MeUpdateRequest) -> User
         if existing_user is not None and existing_user.id != user.id:
             raise HTTPException(
                 status_code=400,
-                detail="이미 사용 중인 휴대폰 번호입니다."
+                detail="이미 가입된 휴대폰 번호입니다."
             )
         user.phone_number = data.phone_number
 
@@ -86,7 +86,7 @@ async def change_password(db: AsyncSession, user: User, data: PasswordChangeRequ
     not_implemented()
 
 
-# ===== TODO [D] 회원 탈퇴 (REQ-USER-009, 설계 3.10) =====
+# ===== [D] 회원 탈퇴 (REQ-USER-009, 설계 3.10) =====
 async def withdraw(db: AsyncSession, user: User) -> None:
     await user_repository.delete_user(db, user)
     #    쿠키 삭제는 router에서 함
