@@ -26,7 +26,7 @@ async def signup(db: AsyncSession, data: SignupRequest) -> User:
     not_implemented()
 
 
-# ===== TODO [B] 로그인 (REQ-USER-002, 설계 3.2) =====
+# ===== [B] 로그인 (REQ-USER-002, 설계 3.2) =====
 from fastapi import HTTPException, status
 
 async def login(db: AsyncSession, email: str, password: str) -> tuple[str, str]:
@@ -55,7 +55,7 @@ async def login(db: AsyncSession, email: str, password: str) -> tuple[str, str]:
 
 
 
-# ===== TODO [B] 토큰 재발급 (NFR-USER-001, 설계 3.3) =====
+# ===== [B] 토큰 재발급 (NFR-USER-001, 설계 3.3) =====
 async def refresh_access_token(db: AsyncSession, refresh_token: str | None) -> str:
 
     # 1. 쿠키가 없으면(None) → 401
