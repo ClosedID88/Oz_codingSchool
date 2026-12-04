@@ -15,7 +15,7 @@ class Patient(Base):
     name: Mapped[str] = mapped_column(String(30), nullable=False)
     age: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     gender: Mapped[Optional[Gender]] = mapped_column(
-        SAEnum(Gender, values_callable=lambda enum_cls: [e.value for e in enum_cls], name="gender"),
+        SAEnum(Gender, name="gender"),     # values_callable 제거 → users처럼 이름(M, F)을 DB에 저장
         nullable=True,
     )
     phone: Mapped[str] = mapped_column(String(11), nullable=False)

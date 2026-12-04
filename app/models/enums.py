@@ -3,19 +3,19 @@ from enum import Enum
 
 # 성별
 class Gender(str, Enum):
-    M = "M"
-    F = "F"
+    M = "male"
+    F = "female"
 
 
 # 사용자 권한
 class Role(str, Enum):
-    PENDING = "PENDING"
-    STAFF = "STAFF"
-    ADMIN = "ADMIN"
+    PENDING = "pending"
+    STAFF = "staff"
+    ADMIN = "admin"
 
 
 # 소속 부서
 class Department(str, Enum):
-    MEDICAL = "MEDICAL"
-    DEV = "DEV"
-    RESEARCH = "RESEARCH"
+    MEDICAL = "medical team"
+    DEV = "developer"
+    RESEARCH = "researcher"
