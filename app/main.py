@@ -5,11 +5,16 @@ from fastapi import FastAPI
 from starlette.staticfiles import StaticFiles
 from starlette.responses import FileResponse
 
-from fastapi import FastAPI
+from app.apis.admin import router as admin_router            # 회원 관리 API (관리자)
 from app.apis.practice_apis import router as practice_router
+from app.apis.users import router as users_router            # 회원 API
+
+API_PREFIX = "/api/v1"                                       # 설계 문서 1.1: 모든 API 주소 앞에 붙는 공통 경로
 
 app = FastAPI()
 app.include_router(practice_router)
+app.include_router(users_router, prefix=API_PREFIX)          # /users/... → /api/v1/users/...
+app.include_router(admin_router, prefix=API_PREFIX)          # /admin/... → /api/v1/admin/...
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
