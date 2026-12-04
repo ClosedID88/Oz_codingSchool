@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import security                                  # hash_password, verify_password, 토큰 함수
@@ -11,11 +11,6 @@ from app.schemas.users import (
     RoleUpdateRequest,
     SignupRequest,
 )
-
-
-def not_implemented() -> None:                                  # 구현 전 함수에서 호출 → 구현하면 이 줄은 지우기
-    raise HTTPException(status_code=501, detail="아직 구현되지 않았습니다.")
-
 
 # ===== [A] 회원가입 (REQ-USER-001, 설계 3.1) =====
 async def signup(db: AsyncSession, data: SignupRequest) -> User:
@@ -43,8 +38,6 @@ async def signup(db: AsyncSession, data: SignupRequest) -> User:
 
 
 # ===== [B] 로그인 (REQ-USER-002, 설계 3.2) =====
-from fastapi import HTTPException, status
-
 async def login(db: AsyncSession, email: str, password: str) -> tuple[str, str]:
 
     # 1. 이메일로 회원 조회, 없거나 비밀번호 불일치(security.verify_password) → 401
@@ -137,9 +130,7 @@ async def update_me(db: AsyncSession, user: User, data: MeUpdateRequest) -> User
 # ===== [A] 비밀번호 변경 (REQ-USER-008, 설계 3.9) =====
 async def change_password(db: AsyncSession, user: User, data: PasswordChangeRequest) -> None:
     # 1. 기존 비밀번호 확인
-    if user.hashed_password is None or not security.verify_password(
-        data.current_password, user.hashed_password                   # 입력한 기존 비밀번호 vs DB에 저장된 해시
-    ):
+    if not security.verify_password(data.current_password, user.hashed_password):   # 입력한 기존 비밀번호 vs DB에 저장된 해시
         raise HTTPException(status_code=400, detail="기존 비밀번호가 일치하지 않습니다.")
 
     # 2. 새 비밀번호를 암호화해서 저장
@@ -150,4 +141,3 @@ async def change_password(db: AsyncSession, user: User, data: PasswordChangeRequ
 # ===== [D] 회원 탈퇴 (REQ-USER-009, 설계 3.10) =====
 async def withdraw(db: AsyncSession, user: User) -> None:
     await user_repository.delete_user(db, user)
-    #    쿠키 삭제는 router에서 함
