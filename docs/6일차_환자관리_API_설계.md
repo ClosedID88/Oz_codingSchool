@@ -386,7 +386,7 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
   "patient_id": 1,
   "chart_number": "CHART-20261207-001",
   "symptoms": "기침 및 발열이 3일간 지속됨",
-  "xray_image_url": "/media/xray/sample.png",
+  "xray_image_url": "/media/xrays/sample.png",
   "created_at": "2026-12-07T10:30:00",
   "updated_at": "2026-12-07T10:30:00"
 }
@@ -403,5 +403,5 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
 
 #### 비고
 
-- 프론트엔드(`static/pages.js`)가 `record.id`, `record.chart_number`, `record.symptoms`, `record.created_at`, `record.xray_image_url`을 참조하므로 `xray_image_url`을 포함함 (이미지가 없으면 `null`, 경로는 `/media/xray/<파일명>` 형식)
+- 프론트엔드(`static/pages.js`)가 `record.id`, `record.chart_number`, `record.symptoms`, `record.created_at`, `record.xray_image_url`을 참조하므로 `xray_image_url`을 포함함 (이미지가 없으면 `null`, 경로는 `/media/xrays/<파일명>` 형식)
 - AI 분석 결과(`analyses`)는 별도 API로 조회하므로 본 응답에는 포함하지 않음
