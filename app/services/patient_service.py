@@ -1,3 +1,5 @@
+from app.core.config import BASE_DIR
+
 from app.schemas.patients import PatientUpdateRequest
 
 from fastapi import HTTPException                 # 에러 응답을 보내는 도구
@@ -23,7 +25,7 @@ async def get_patient(db: AsyncSession, patient_id: int) -> Patient:
 
 # ===== 3.4 환자 정보 수정 [C] =====
 async def update_patient(db: AsyncSession, patient_id: int, data: PatientUpdateRequest) -> Patient:
-    patient = await get_patient(db, patient_id)                  # 3.3 함수 재사용 → 없으면 404
+    patient = await get_patient(db, patient_id)
     if data.name is not None:                                    # 이름을 보냈을 때 이름 수정
         patient.name = data.name                                 
     if data.phone_number is not None:                            # 연락처를 보냈을 때 연락처 수정
@@ -32,3 +34,10 @@ async def update_patient(db: AsyncSession, patient_id: int, data: PatientUpdateR
 
 
 # ===== 3.5 환자 삭제 [C] =====
+async def delete_patient(db: AsyncSession, patient_id: int) -> None:
+    await get_patient(db, patient_id)
+    image_urls = await patient_repository.get_xray_urls_by_patient_id(db, patient_id)
+    await patient_repository.delete_patient(db, patient_id)                   # DB 삭제 (진료기록 · X-Ray CASCADE)
+    for image_url in image_urls:
+        file_path = BASE_DIR / image_url.lstrip("/")                          # /media/xrays/a.png → 프로젝트/media/xrays/a.png
+        file_path.unlink(missing_ok=True)                                     # 파일 삭제

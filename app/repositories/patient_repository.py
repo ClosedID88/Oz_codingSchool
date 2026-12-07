@@ -1,6 +1,9 @@
-from sqlalchemy.ext.asyncio import AsyncSession   # DB 세션 타입
+from sqlalchemy import delete, select                  # delete: 삭제 명령, select: 조회 명령
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.patient import Patient            # 환자 DB 모델
+from app.models.medical_record import MedicalRecord    # 진료기록 모델
+from app.models.patient import Patient
+from app.models.xray_images import XrayImage           # X-Ray 이미지 모델
 
 
 # ===== 3.1 환자 등록 [A] =====
@@ -23,3 +26,15 @@ async def save_patient(db: AsyncSession, patient: Patient) -> Patient:
 
 
 # ===== 3.5 환자 삭제 [C] =====
+async def get_xray_urls_by_patient_id(db: AsyncSession, patient_id: int) -> list[str]:
+    result = await db.execute(
+        select(XrayImage.image_url)                                         # X-Ray의 image_url만 꺼냄
+        .join(MedicalRecord, XrayImage.record_id == MedicalRecord.id)       # X-Ray → 진료기록 연결
+        .where(MedicalRecord.patient_id == patient_id)
+    )
+    return list(result.scalars().all())
+
+
+async def delete_patient(db: AsyncSession, patient_id: int) -> None:
+    await db.execute(delete(Patient).where(Patient.id == patient_id))
+    await db.commit()                                                       # DB에 실제로 반영 → CASCADE로 진료기록 · X-Ray 행도 삭제

@@ -27,3 +27,6 @@ async def update_patient(patient_id: int, data: PatientUpdateRequest, db: DbSess
     return await patient_service.update_patient(db, patient_id, data)   # 공통 응답
 
 # ===== 3.5 환자 삭제 [C] =====
+@router.delete("/{patient_id}", status_code=204)          # DELETE /api/v1/patients/{patient_id}, 성공하면 204
+async def delete_patient(patient_id: int, db: DbSession, user: StaffUser):
+    await patient_service.delete_patient(db, patient_id)  # 돌려줄 값이 없음 → 응답 본문 없음
