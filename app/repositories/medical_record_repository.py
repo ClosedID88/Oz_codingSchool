@@ -1,4 +1,24 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.medical_record import MedicalRecord
+from app.models.xray_images import XrayImage
+
+
 # ===== 3.6 진료기록 등록 [D] =====
+async def get_record_by_chart_number(db: AsyncSession, chart_number: str) -> MedicalRecord | None:
+    result = await db.execute(select(MedicalRecord).where(MedicalRecord.chart_number == chart_number))
+    return result.scalar_one_or_none()                          # chart_number는 unique라 0개 또는 1개
+
+
+async def save_record_with_xray(db: AsyncSession, record: MedicalRecord, xray: XrayImage) -> MedicalRecord:
+    db.add(record)
+    await db.flush()                                            # 진료기록 id를 먼저 받아 옴 (아직 저장 확정 전)
+    xray.record_id = record.id                                  # X-Ray를 방금 만든 진료기록에 연결
+    db.add(xray)
+    await db.commit()                                           # 진료기록 + X-Ray를 한 번에 저장 (하나라도 실패하면 둘 다 저장 안 됨)
+    await db.refresh(record)                                    # DB가 채운 created_at 등을 다시 읽어 옴
+    return record
 
 
 # ===== 3.7 진료기록 목록 조회 [A] =====
