@@ -21,6 +21,11 @@ class PatientResponse(BaseModel):                           # 환자 응답 양�
 
 # ===== 3.1 환자 등록 [A] =====
 
+class PatientCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=30)
+    age: int = Field(ge=0, le=150)
+    gender: Gender
+    phone_number: str = Field(pattern=r"^010[0-9]{8}$")
 
 # ===== 3.2 환자 목록 조회 [B] =====
 
