@@ -1,12 +1,10 @@
-from app.core.config import BASE_DIR
-
-from app.schemas.patients import PatientUpdateRequest
-
 from fastapi import HTTPException                 # 에러 응답을 보내는 도구
 from sqlalchemy.ext.asyncio import AsyncSession   # DB 세션 타입
 
+from app.core.config import BASE_DIR
 from app.models.patient import Patient            # 환자 DB 모델
 from app.repositories import patient_repository   # 환자 DB 함수 모음
+from app.schemas.patients import PatientUpdateRequest
 
 
 # ===== 3.1 환자 등록 [A] =====

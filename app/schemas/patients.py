@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator   # field_validator 추가 (값 검사 도구)
 
 from app.models.enums import Gender
-from app.schemas.users import check_phone_number     
+from app.schemas.users import check_phone_number
 
 
 # ===== 공동 (뼈대) =====
@@ -28,7 +28,7 @@ class PatientResponse(BaseModel):                           # 환자 응답 양�
 
 # ===== 3.3 환자 상세 조회 [C] =====
 class PatientDetailResponse(BaseModel):
-    model_config =ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True)
 
     name: str
     gender: Gender
