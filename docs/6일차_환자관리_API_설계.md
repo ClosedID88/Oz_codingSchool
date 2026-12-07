@@ -306,7 +306,7 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
   "patient_id": 3,
   "chart_number": "CH-20261207-001",
   "symptoms": "기침, 발열 3일",
-  "xray_image_url": "/media/xray/3f2b9c0e8a1d4c7e9b6a.png",
+  "xray_image_url": "/media/xrays/3f2b9c0e8a1d4c7e9b6a.png",
   "created_at": "2026-12-07T16:40:00"
 }
 ```
@@ -320,19 +320,22 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
 | 401 | 토큰 없음 · 만료 | (5일차 공통) |
 | 403 | 권한이 `pending`인 사용자 | (뼈대 `MedicalUser` 메시지) |
 | 403 | 부서가 `medical team`이 아닌 사용자 | (뼈대 `MedicalUser` 메시지) |
+| 403 | 비활성화된 계정 | `비활성화된 계정입니다.` |
 | 404 | 없는 환자 ID | `존재하지 않는 환자입니다.` |
 | 422 | 필수 항목 누락, 차트 넘버 50자 초과, 증상 빈 값 | |
 
 #### 비고
 
 - 권한 확인 순서 (1.2): 로그인 · 활성 계정 확인(`CurrentUser`) → `staff` 또는 `admin` 확인 → 부서 `medical team` 확인 → 진료기록 등록 실행
-- 이미지 저장: `media/xray/<랜덤 이름>.<원래 확장자>` (파일명이 겹쳐 덮어써지지 않도록 랜덤 이름 사용)
+- 이미지 저장: `media/xrays/<랜덤 이름>.<원래 확장자>` (파일명이 겹쳐 덮어써지지 않도록 랜덤 이름 사용)
 - DB 저장
   - `medical_records`: `patient_id`, `chart_number`, `symptoms`
-  - `xray_images`: `record_id`(방금 만든 진료기록), `uploader_id`(로그인한 사용자), `image_url`(`/media/xray/<파일명>`), `shooting_datetime`(등록 시점 현재 시각, 1.6 참고)
+  - `xray_images`: `record_id`(방금 만든 진료기록), `uploader_id`(로그인한 사용자), `image_url`(`/media/xrays/<파일명>`), `shooting_datetime`(등록 시점 현재 시각, 1.6 참고)
 - 진료기록 · X-Ray 저장 중 실패하면 둘 다 저장하지 않고, 이미 저장한 이미지 파일도 삭제함
 - 응답의 `xray_image_url`은 진료기록 상세 조회(3.8)와 같은 이름을 사용
 - FastAPI에서 Form 필드를 Pydantic 모델 하나로 묶고 파일을 따로 받으면 422 오류가 나므로, Form 필드를 하나씩 받음 (참고자료 StackOverflow, 팀 레포 FastAPI 0.135.3에서 확인)
+
+---
 
 ### 3.7 진료기록 목록 조회
 <!-- [담당: A] -->
