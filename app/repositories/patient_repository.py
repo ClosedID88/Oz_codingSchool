@@ -15,6 +15,11 @@ async def get_patient_by_id(db: AsyncSession, patient_id: int) -> Patient | None
 
 
 # ===== 3.4 환자 정보 수정 [C] =====
+async def save_patient(db: AsyncSession, patient: Patient) -> Patient:
+    db.add(patient)
+    await db.commit()
+    await db.refresh(patient)
+    return patient
 
 
 # ===== 3.5 환자 삭제 [C] =====

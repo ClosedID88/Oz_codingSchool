@@ -1,3 +1,5 @@
+from app.schemas.patients import PatientUpdateRequest
+
 from fastapi import HTTPException                 # 에러 응답을 보내는 도구
 from sqlalchemy.ext.asyncio import AsyncSession   # DB 세션 타입
 
@@ -20,6 +22,13 @@ async def get_patient(db: AsyncSession, patient_id: int) -> Patient:
 
 
 # ===== 3.4 환자 정보 수정 [C] =====
+async def update_patient(db: AsyncSession, patient_id: int, data: PatientUpdateRequest) -> Patient:
+    patient = await get_patient(db, patient_id)                  # 3.3 함수 재사용 → 없으면 404
+    if data.name is not None:                                    # 이름을 보냈을 때 이름 수정
+        patient.name = data.name                                 
+    if data.phone_number is not None:                            # 연락처를 보냈을 때 연락처 수정
+        patient.phone = data.phone_number                        # DB 컬럼 이름은 phone (1.3)
+    return await patient_repository.save_patient(db, patient)    # 저장 후 수정된 환자 돌려줌
 
 
 # ===== 3.5 환자 삭제 [C] =====

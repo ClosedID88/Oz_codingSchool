@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.core.dependencies import DbSession, StaffUser   # DB 세션, 권한 확인 (뼈대)
-from app.schemas.patients import PatientDetailResponse   # 상세 조회 응답 양식
+from app.schemas.patients import PatientDetailResponse, PatientResponse, PatientUpdateRequest   # 상세 조회 응답 양식
 from app.services import patient_service                 # 환자 처리 로직
 
 
@@ -22,6 +22,8 @@ async def get_patient(patient_id: int, db: DbSession, user: StaffUser):
 
 
 # ===== 3.4 환자 정보 수정 [C] =====
-
+@router.patch("/{patient_id}", response_model=PatientResponse)   # PATCH /api/v1/patients/{patient_id}
+async def update_patient(patient_id: int, data: PatientUpdateRequest, db: DbSession, user: StaffUser):
+    return await patient_service.update_patient(db, patient_id, data)   # 공통 응답
 
 # ===== 3.5 환자 삭제 [C] =====

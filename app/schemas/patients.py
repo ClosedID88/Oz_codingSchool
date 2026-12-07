@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator   # field_validator 추가 (값 검사 도구)
 
 from app.models.enums import Gender
+from app.schemas.users import check_phone_number     
 
 
 # ===== 공동 (뼈대) =====
@@ -34,4 +35,18 @@ class PatientDetailResponse(BaseModel):
     phone_number: str = Field(validation_alias="phone")
     age: int
 
+
 # ===== 3.4 환자 정보 수정 [C] =====
+class PatientUpdateRequest(BaseModel):                                 # 환자 수정 요청 양식
+    name: str | None = Field(default=None, min_length=2, max_length=30)   # 보내지 않아도 됨, 보내면 2~30자
+    phone_number: str | None = None                                    # 보내지 않아도 됨
+
+    @field_validator("name", "phone_number", mode="before")            # 다른 검사보다 먼저 실행
+    @classmethod
+    def _empty_to_none(cls, value):
+        return None if value == "" else value                          # 빈칸("")이면 "안 보낸 것"으로 바꿈 → 수정하지 않음
+
+    @field_validator("phone_number")                                   # 빈칸 처리 다음에 실행
+    @classmethod
+    def _check_phone(cls, value):
+        return value if value is None else check_phone_number(value)  # 보냈을 때만 형식 검사 (숫자 11자리, 010 시작)
