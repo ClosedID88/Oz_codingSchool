@@ -8,6 +8,10 @@ from starlette.responses import FileResponse
 from app.apis.admin import router as admin_router            # 회원 관리 API (관리자)
 from app.apis.practice_apis import router as practice_router
 from app.apis.users import router as users_router            # 회원 API
+from app.apis.medical_records import router as medical_records_router   # 진료기록 API
+from app.apis.patients import router as patients_router                 # 환자 API
+
+from app.core.config import XRAY_DIR
 
 API_PREFIX = "/api/v1"                                       # 설계 문서 1.1: 모든 API 주소 앞에 붙는 공통 경로
 
@@ -15,6 +19,8 @@ app = FastAPI()
 app.include_router(practice_router)
 app.include_router(users_router, prefix=API_PREFIX)          # /users/... → /api/v1/users/...
 app.include_router(admin_router, prefix=API_PREFIX)          # /admin/... → /api/v1/admin/...
+app.include_router(patients_router, prefix=API_PREFIX)          # /patients/... → /api/v1/patients/...
+app.include_router(medical_records_router, prefix=API_PREFIX)   # /medical-records/... → /api/v1/medical-records/...
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,6 +30,13 @@ if not (BASE_DIR / "static").exists():
     os.mkdir(BASE_DIR / "static")
 if not (BASE_DIR / "media").exists():
     os.mkdir(BASE_DIR / "media")
+
+
+# media/xray 폴더가 없으면 만듦 (있으면 그냥 넘어감)
+if not (BASE_DIR / "media").exists():
+    os.mkdir(BASE_DIR / "media")
+XRAY_DIR.mkdir(parents=True, exist_ok=True)                  
+
 
 # 'static' 폴더를 '/static' 경로로 마운트 (CSS, JS 파일 서빙용)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")

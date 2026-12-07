@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db.databases import async_get_db
 from app.core.security import decode_access_token
-from app.models.enums import Role
+from app.models.enums import Role, Department
 from app.models.users import User
 
 # Authorization: Bearer <토큰> 헤더에서 토큰을 꺼내 줌
@@ -39,3 +39,21 @@ async def get_admin_user(user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(get_admin_user)]         # 관리자만 쓰는 API에서 admin: AdminUser
+
+
+async def get_staff_user(user: CurrentUser) -> User:            # 로그인 확인(CurrentUser)을 먼저 거친 회원을 받음
+    if user.role not in (Role.STAFF, Role.ADMIN):               # 승인된 회원(staff, admin)이 아니면 (= pending)
+        raise HTTPException(status_code=403, detail="승인된 사용자만 이용할 수 있습니다.")
+    return user
+
+
+StaffUser = Annotated[User, Depends(get_staff_user)]            # 조회 · 수정 · 삭제 API 6개에서 user: StaffUser 로 사용
+
+
+async def get_medical_user(user: StaffUser) -> User:            # StaffUser(로그인 + 승인 확인)를 먼저 거친 회원을 받음
+    if user.department != Department.MEDICAL:                   # 부서가 의료 실무진(medical team)이 아니면
+        raise HTTPException(status_code=403, detail="의료진만 이용할 수 있습니다.")
+    return user
+
+
+MedicalUser = Annotated[User, Depends(get_medical_user)]        # 환자 등록 · 진료기록 등록 API 2개에서 user: MedicalUser 로 사용
