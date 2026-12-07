@@ -8,6 +8,23 @@ router = APIRouter(tags=["medical-records"])   # prefix 없음: 경로가 /medic
 
 
 # ===== 3.7 진료기록 목록 조회 [A] =====      # GET /patients/{patient_id}/medical-records
+from app.core.dependencies import DbSession, StaffUser
+from app.schemas.medical_records import MedicalRecordListResponse
+from app.services import medical_record_service
 
+
+@router.get(
+    "/patients/{patient_id}/medical-records",
+    response_model=list[MedicalRecordListResponse],
+    status_code=200,
+)
+async def get_medical_records_by_patient_id(
+    patient_id: int,
+    db: DbSession,
+    current_user: StaffUser,
+):
+    return await medical_record_service.get_medical_records_by_patient_id(
+        db, patient_id
+    )
 
 # ===== 3.8 진료기록 상세 조회 [B] =====      # GET /medical-records/{record_id}
