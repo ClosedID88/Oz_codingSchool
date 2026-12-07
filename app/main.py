@@ -28,8 +28,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # 만약 static, media 폴더가 존재하지 않으면 생성
 if not (BASE_DIR / "static").exists():
     os.mkdir(BASE_DIR / "static")
-if not (BASE_DIR / "media").exists():
-    os.mkdir(BASE_DIR / "media")
 
 
 # media/xrays 폴더가 없으면 만듦 (있으면 그냥 넘어감)
