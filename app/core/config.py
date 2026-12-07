@@ -26,4 +26,4 @@ settings = Settings()
 
 # 파일 저장 경로 (설계 문서 1.6)
 BASE_DIR = Path(__file__).resolve().parent.parent.parent   # 프로젝트 맨 위 폴더 (app/core/config.py에서 3단계 위)
-XRAY_DIR = BASE_DIR / "media" / "xray"                     # X-Ray 이미지 저장 폴더
+XRAY_DIR = BASE_DIR / "media" / "xrays"                     # X-Ray 이미지 저장 폴더

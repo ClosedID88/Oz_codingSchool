@@ -32,7 +32,7 @@ if not (BASE_DIR / "media").exists():
     os.mkdir(BASE_DIR / "media")
 
 
-# media/xray 폴더가 없으면 만듦 (있으면 그냥 넘어감)
+# media/xrays 폴더가 없으면 만듦 (있으면 그냥 넘어감)
 if not (BASE_DIR / "media").exists():
     os.mkdir(BASE_DIR / "media")
 XRAY_DIR.mkdir(parents=True, exist_ok=True)                  
