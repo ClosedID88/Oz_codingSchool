@@ -1,5 +1,10 @@
 from fastapi import APIRouter
 
+from app.core.dependencies import DbSession, StaffUser   # DB 세션, 권한 확인 (뼈대)
+from app.schemas.patients import PatientDetailResponse   # 상세 조회 응답 양식
+from app.services import patient_service                 # 환자 처리 로직
+
+
 router = APIRouter(prefix="/patients", tags=["patients"])   # main.py에서 /api/v1이 앞에 붙음 → /api/v1/patients
                                                              # tags: Swagger에서 API를 묶어 보여 줄 그룹 이름
 
@@ -11,6 +16,9 @@ router = APIRouter(prefix="/patients", tags=["patients"])   # main.py에서 /api
 
 
 # ===== 3.3 환자 상세 조회 [C] =====
+@router.get("/{patient_id}", response_model=PatientDetailResponse)   # GET /api/v1/patients/{patient_id}
+async def get_patient(patient_id: int, db: DbSession, user: StaffUser):
+    return await patient_service.get_patient(db, patient_id)         # 환자 객체 → PatientDetailResponse 4개 항목만 응답
 
 
 # ===== 3.4 환자 정보 수정 [C] =====

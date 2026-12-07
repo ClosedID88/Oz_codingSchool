@@ -26,6 +26,12 @@ class PatientResponse(BaseModel):                           # 환자 응답 양�
 
 
 # ===== 3.3 환자 상세 조회 [C] =====
+class PatientDetailResponse(BaseModel):
+    model_config =ConfigDict(from_attributes=True)
 
+    name: str
+    gender: Gender
+    phone_number: str = Field(validation_alias="phone")
+    age: int
 
 # ===== 3.4 환자 정보 수정 [C] =====
