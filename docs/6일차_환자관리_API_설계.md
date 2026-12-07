@@ -66,8 +66,8 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
 | 항목 | 결정 |
 |---|---|
 | 환자 응답 항목 | 공동 뼈대의 `PatientResponse`(`id`, `name`, `age`, `gender`, `phone_number`, `created_at`, `updated_at`)를 기본으로 사용. 다른 항목이 필요한 API는 담당자가 별도 스키마를 만들어 사용 (공동 스키마는 수정하지 않음) |
-| X-Ray 저장 위치 | 서버의 `media/xray/` 폴더에 저장 |
-| X-Ray 경로 형식 | DB `image_url`에 `/media/xray/<파일명>` 형식으로 저장. 상세 조회는 그대로 응답, 파일 삭제는 맨 앞 `/`를 뺀 경로로 파일을 찾음 |
+| X-Ray 저장 위치 | 서버의 `media/xrays/` 폴더에 저장 |
+| X-Ray 경로 형식 | DB `image_url`에 `/media/xrays/<파일명>` 형식으로 저장. 상세 조회는 그대로 응답, 파일 삭제는 맨 앞 `/`를 뺀 경로로 파일을 찾음 |
 | X-Ray 촬영 일시 | `shooting_datetime`은 NOT NULL 유지, 프론트엔드가 보내지 않으므로 진료기록 등록 시점의 현재 시각으로 저장 |
 
 ---
@@ -154,37 +154,53 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
 ---
 
 ### 3.2 환자 목록 조회
-<!-- [담당: B] -->
 
 | 항목 | 내용 |
 |---|---|
 | 요구사항 | REQ-PTNT-002 |
 | 메서드 · 경로 | `GET /patients` |
-| 설명 | |
-| 인증 · 권한 | |
+| 설명 | 등록된 환자 목록을 조회하며 이름 검색 및 성별·나이 범위 필터링을 제공한다. |
+| 인증 · 권한 | 로그인 필요 · `staff`, `admin` (`pending` 사용 불가) |
 
 #### 요청
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
-| | | | | |
+| `name` | `query` | `string` | 선택 | 환자 이름 검색 (부분 일치) |
+| `gender` | `query` | `string` | 선택 | 성별 필터 (`male`, `female`) |
+| `min_age` | `query` | `integer` | 선택 | 최소 나이 필터 (이상) |
+| `max_age` | `query` | `integer` | 선택 | 최대 나이 필터 (이하) |
 
 #### 성공 응답
 
-- 상태코드:
+- 상태코드: `200 OK`
 
 ```json
+[
+  {
+    "id": 1,
+    "name": "홍길동",
+    "age": 45,
+    "gender": "male",
+    "phone_number": "01012345678",
+    "created_at": "2026-12-07T10:00:00",
+    "updated_at": "2026-12-07T10:00:00"
+  }
+]
 ```
 
 #### 실패 응답
 
 | 상태코드 | 상황 | `detail` 메시지 |
 |---|---|---|
-| | | |
+| `401` | 토큰 없음·만료 | `인증 정보가 유효하지 않습니다.` |
+| `403` | 권한 없음 (`pending` 또는 미승인 계정) | `접근 권한이 없습니다.` |
+| `422` | 쿼리 파라미터 타입/형식 오류 (`gender` 허용 값 외 입력, 나이 정수 아님 등) | - |
 
 #### 비고
 
--
+- 기본 환자 응답 스키마(`PatientResponse`: `id`, `name`, `age`, `gender`, `phone_number`, `created_at`, `updated_at`)를 사용하며, 프론트엔드(`static/pages.js`) 기준 `phone_number` 및 `male`/`female` 값으로 반환함
+- 검색·필터 파라미터가 없으면 전체 환자 목록을 반환하고, 여러 개 지정 시 AND 조건으로 필터링함
 
 ---
 
@@ -450,34 +466,46 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
 ---
 
 ### 3.8 진료기록 상세 조회
-<!-- [담당: B] -->
 
 | 항목 | 내용 |
 |---|---|
 | 요구사항 | REQ-MDR-003 |
 | 메서드 · 경로 | `GET /medical-records/{record_id}` |
-| 설명 | |
-| 인증 · 권한 | |
+| 설명 | 특정 진료기록의 상세 정보 및 흉부 X-Ray 이미지 정보를 조회한다. |
+| 인증 · 권한 | 로그인 필요 · `staff`, `admin` (`pending` 사용 불가) |
 
 #### 요청
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
-| | | | | |
+| `record_id` | `path` | `integer` | 필수 | 조회할 진료기록 고유 ID |
 
 #### 성공 응답
 
-- 상태코드:
+- 상태코드: `200 OK`
 
 ```json
+{
+  "id": 1,
+  "patient_id": 1,
+  "chart_number": "CHART-20261207-001",
+  "symptoms": "기침 및 발열이 3일간 지속됨",
+  "xray_image_url": "/media/xrays/sample.png",
+  "created_at": "2026-12-07T10:30:00",
+  "updated_at": "2026-12-07T10:30:00"
+}
 ```
 
 #### 실패 응답
 
 | 상태코드 | 상황 | `detail` 메시지 |
 |---|---|---|
-| | | |
+| `401` | 토큰 없음·만료 | `인증 정보가 유효하지 않습니다.` |
+| `403` | 권한 없음 (`pending` 또는 미승인 계정) | `접근 권한이 없습니다.` |
+| `404` | 해당 `record_id`의 진료기록이 없음 | `존재하지 않는 진료기록입니다.` |
+| `422` | `record_id`가 정수가 아님 | - |
 
 #### 비고
 
--
+- 프론트엔드(`static/pages.js`)가 `record.id`, `record.chart_number`, `record.symptoms`, `record.created_at`, `record.xray_image_url`을 참조하므로 `xray_image_url`을 포함함 (이미지가 없으면 `null`, 경로는 `/media/xrays/<파일명>` 형식)
+- AI 분석 결과(`analyses`)는 별도 API로 조회하므로 본 응답에는 포함하지 않음
