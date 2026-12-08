@@ -1,11 +1,12 @@
 import logging
 
-from fastapi import HTTPException                 # 에러 응답을 보내는 도구
-from sqlalchemy.ext.asyncio import AsyncSession   # DB 세션 타입
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import BASE_DIR
-from app.models.patient import Patient            # 환자 DB 모델
-from app.repositories import patient_repository   # 환자 DB 함수 모음
+from app.models.enums import Gender
+from app.models.patient import Patient
+from app.repositories import patient_repository
 from app.schemas.patients import PatientUpdateRequest
 
 logger = logging.getLogger(__name__)              # 이 파일용 로그 기록 도구 (로그에 파일 위치가 함께 찍힘)
@@ -23,6 +24,15 @@ async def create_patient(db: AsyncSession, data: PatientCreate) -> Patient:
     return await patient_repository.create_patient(db, data)
 
 # ===== 3.2 환자 목록 조회 [B] =====
+
+async def get_patients(
+    db: AsyncSession,
+    name: str | None,
+    gender: Gender | None,
+    min_age: int | None,
+    max_age: int | None,
+) -> list[Patient]:
+    return await patient_repository.get_patients(db, name, gender, min_age, max_age)
 
 
 # ===== 3.3 환자 상세 조회 [C] =====

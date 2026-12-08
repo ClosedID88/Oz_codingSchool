@@ -1,4 +1,11 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
+
+from app.core.dependencies import DbSession, get_staff_user
+from app.models.enums import Gender
+from app.schemas.patients import PatientResponse
+from app.services import patient_service
 
 from app.core.dependencies import DbSession, StaffUser   # DB 세션, 권한 확인 (뼈대)
 from app.schemas.patients import PatientDetailResponse, PatientResponse, PatientUpdateRequest   # 상세 조회 응답 양식
@@ -24,6 +31,20 @@ async def create_patient(
     return await patient_service.create_patient(db, data)
 
 # ===== 3.2 환자 목록 조회 [B] =====
+
+@router.get(
+    "",
+    response_model=list[PatientResponse],
+    dependencies=[Depends(get_staff_user)],
+)
+async def get_patients(
+    db: DbSession,
+    name: str | None = None,
+    gender: Gender | None = None,
+    min_age: Annotated[int | None, Query(ge=0, le=150)] = None,
+    max_age: Annotated[int | None, Query(ge=0, le=150)] = None,
+):
+    return await patient_service.get_patients(db, name, gender, min_age, max_age)
 
 
 # ===== 3.3 환자 상세 조회 [C] =====

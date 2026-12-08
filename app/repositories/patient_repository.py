@@ -1,9 +1,10 @@
-from sqlalchemy import delete, select                  # delete: 삭제 명령, select: 조회 명령
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.medical_record import MedicalRecord    # 진료기록 모델
+from app.models.enums import Gender
+from app.models.medical_record import MedicalRecord
 from app.models.patient import Patient
-from app.models.xray_images import XrayImage           # X-Ray 이미지 모델
+from app.models.xray_images import XrayImage
 
 
 # ===== 3.1 환자 등록 [A] =====
@@ -28,6 +29,26 @@ async def create_patient(db: AsyncSession, data: PatientCreate) -> Patient:
     return patient
 
 # ===== 3.2 환자 목록 조회 [B] =====
+
+async def get_patients(
+    db: AsyncSession,
+    name: str | None,
+    gender: Gender | None,
+    min_age: int | None,
+    max_age: int | None,
+) -> list[Patient]:
+    stmt = select(Patient)
+    if name:
+        stmt = stmt.where(Patient.name.contains(name, autoescape=True))
+    if gender is not None:
+        stmt = stmt.where(Patient.gender == gender)
+    if min_age is not None:
+        stmt = stmt.where(Patient.age >= min_age)
+    if max_age is not None:
+        stmt = stmt.where(Patient.age <= max_age)
+
+    result = await db.execute(stmt.order_by(Patient.id))
+    return list(result.scalars().all())
 
 
 # ===== 3.3 환자 상세 조회 [C] =====
