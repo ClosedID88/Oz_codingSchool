@@ -342,7 +342,7 @@ API 요청 · 응답의 이름과 값은 프론트엔드(`static/`) 기준으로
 
 - 함께 삭제되는 데이터
   - DB: 해당 환자의 진료기록(`medical_records`), X-Ray 이미지 정보(`xray_images`), AI 분석 결과(`ai_analysis_results`) → FK의 `ON DELETE CASCADE`로 자동 삭제
-  - 파일: `media/xray/`에 저장된 해당 환자의 X-Ray 이미지 파일 → 직접 삭제 (1.6 경로 형식 참고)
+  - 파일: `media/xrays/`에 저장된 해당 환자의 X-Ray 이미지 파일 → 직접 삭제 (1.6 경로 형식 참고)
 - 삭제 확인 팝업은 프론트엔드에서 처리하므로 API는 요청을 받으면 바로 삭제
 - 삭제 후에는 복구할 수 없음
 
