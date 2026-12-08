@@ -32,16 +32,18 @@ async def save_result(
     result: AIAnalysisResult,
 ) -> AIAnalysisResult:
     db.add(result)
-    await db.commit()
+    await db.flush()
     await db.refresh(result)
+    await db.commit()
     return result
 
 
 # ===== 3.2 예측 결과 목록 조회 [C] =====
 async def get_results_by_record_id(
-    db: AsyncSession, record_id: int
+    db: AsyncSession,
+    record_id: int,
 ) -> list[AIAnalysisResult]:
-    result = await db.execute(
+    stmt = (
         select(AIAnalysisResult)
         .where(AIAnalysisResult.record_id == record_id)
         .order_by(
@@ -49,5 +51,5 @@ async def get_results_by_record_id(
             AIAnalysisResult.id.desc(),
         )
     )
-
+    result = await db.execute(stmt)
     return list(result.scalars().all())
