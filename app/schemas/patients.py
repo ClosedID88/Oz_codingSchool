@@ -7,7 +7,6 @@ from app.schemas.users import check_phone_number
 
 
 # ===== 공동 (뼈대) =====
-
 class PatientResponse(BaseModel):                           # 환자 응답 양식 (1.6: 목록 · 등록 · 수정에서 공동 사용, 수정 금지)
     model_config = ConfigDict(from_attributes=True)         # DB에서 꺼낸 Patient 객체를 그대로 넣어도 값을 읽어 옴
 
@@ -21,15 +20,19 @@ class PatientResponse(BaseModel):                           # 환자 응답 양�
 
 
 # ===== 3.1 환자 등록 [A] =====
-
 class PatientCreate(BaseModel):
     name: str = Field(min_length=2, max_length=30)
     age: int = Field(ge=0, le=150)
     gender: Gender
-    phone_number: str = Field(pattern=r"^010[0-9]{8}$")
+    phone_number: str
+
+    @field_validator("phone_number")
+    @classmethod
+    def _check_phone(cls, value):
+        return check_phone_number(value)                                # 3.4와 같은 연락처 검사 (5일차 공통 함수)
 
 # ===== 3.2 환자 목록 조회 [B] =====
-
+# 응답은 공동 PatientResponse 사용, 검색 조건은 쿼리 파라미터라 별도 스키마 없음
 
 # ===== 3.3 환자 상세 조회 [C] =====
 class PatientDetailResponse(BaseModel):

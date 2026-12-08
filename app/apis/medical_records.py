@@ -1,14 +1,15 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
 
 from fastapi import APIRouter, File, Form, UploadFile
 
-from app.core.dependencies import DbSession, get_staff_user
-from app.schemas.medical_records import MedicalRecordDetailResponse
-from typing import Annotated
+from app.core.dependencies import DbSession, MedicalUser, StaffUser   # DB 세션, 권한 확인 (뼈대)
+from app.schemas.medical_records import (                              # 진료기록 응답 양식
+    MedicalRecordCreateResponse,
+    MedicalRecordDetailResponse,
+    MedicalRecordListResponse,
+)
+from app.services import medical_record_service                        # 진료기록 처리 로직
 
-from app.core.dependencies import DbSession, MedicalUser
-from app.schemas.medical_records import MedicalRecordCreateResponse
-from app.services import medical_record_service
 
 router = APIRouter(tags=["medical-records"])   # prefix 없음: 경로가 /medical-records 와 /patients/{id}/medical-records 두 종류라서
                                                # 각 API 함수에 전체 경로를 직접 씀
@@ -31,11 +32,6 @@ async def create_medical_record(
 
 
 # ===== 3.7 진료기록 목록 조회 [A] =====      # GET /patients/{patient_id}/medical-records
-from app.core.dependencies import DbSession, StaffUser
-from app.schemas.medical_records import MedicalRecordListResponse
-from app.services import medical_record_service
-
-
 @router.get(
     "/patients/{patient_id}/medical-records",
     response_model=list[MedicalRecordListResponse],
@@ -44,21 +40,18 @@ from app.services import medical_record_service
 async def get_medical_records_by_patient_id(
     patient_id: int,
     db: DbSession,
-    current_user: StaffUser,
+    user: StaffUser,
 ):
     return await medical_record_service.get_medical_records_by_patient_id(
         db, patient_id
     )
 
-# ===== 3.8 진료기록 상세 조회 [B] =====      # GET /medical-records/{record_id}
 
-@router.get(
-    "/medical-records/{record_id}",
-    response_model=MedicalRecordDetailResponse,
-    dependencies=[Depends(get_staff_user)],
-)
+# ===== 3.8 진료기록 상세 조회 [B] =====      # GET /medical-records/{record_id}
+@router.get("/medical-records/{record_id}", response_model=MedicalRecordDetailResponse)
 async def get_medical_record(
     record_id: int,
     db: DbSession,
+    user: StaffUser,
 ):
-    return await medical_record_service.get_medical_record(db, record_id)      # GET /medical-records/{record_id}
+    return await medical_record_service.get_medical_record(db, record_id)

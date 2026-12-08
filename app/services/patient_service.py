@@ -7,24 +7,17 @@ from app.core.config import BASE_DIR
 from app.models.enums import Gender
 from app.models.patient import Patient
 from app.repositories import patient_repository
-from app.schemas.patients import PatientUpdateRequest
+from app.schemas.patients import PatientCreate, PatientUpdateRequest
 
 logger = logging.getLogger(__name__)              # 이 파일용 로그 기록 도구 (로그에 파일 위치가 함께 찍힘)
 
 
 # ===== 3.1 환자 등록 [A] =====
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.models.patient import Patient
-from app.schemas.patients import PatientCreate
-from app.repositories import patient_repository
-
-
 async def create_patient(db: AsyncSession, data: PatientCreate) -> Patient:
     return await patient_repository.create_patient(db, data)
 
-# ===== 3.2 환자 목록 조회 [B] =====
 
+# ===== 3.2 환자 목록 조회 [B] =====
 async def get_patients(
     db: AsyncSession,
     name: str | None,
@@ -47,7 +40,7 @@ async def get_patient(db: AsyncSession, patient_id: int) -> Patient:
 async def update_patient(db: AsyncSession, patient_id: int, data: PatientUpdateRequest) -> Patient:
     patient = await get_patient(db, patient_id)
     if data.name is not None:                                    # 이름을 보냈을 때 이름 수정
-        patient.name = data.name                                 
+        patient.name = data.name
     if data.phone_number is not None:                            # 연락처를 보냈을 때 연락처 수정
         patient.phone = data.phone_number                        # DB 컬럼 이름은 phone (1.3)
     return await patient_repository.save_patient(db, patient)    # 저장 후 수정된 환자 돌려줌
