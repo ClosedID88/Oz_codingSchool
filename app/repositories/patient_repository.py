@@ -5,15 +5,9 @@ from app.models.enums import Gender
 from app.models.medical_record import MedicalRecord
 from app.models.patient import Patient
 from app.models.xray_images import XrayImage
-
-
-# ===== 3.1 환자 등록 [A] =====
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.models.patient import Patient
 from app.schemas.patients import PatientCreate
 
-
+# ===== 3.1 환자 등록 [A] =====
 async def create_patient(db: AsyncSession, data: PatientCreate) -> Patient:
     patient = Patient(
         name=data.name,
@@ -28,8 +22,8 @@ async def create_patient(db: AsyncSession, data: PatientCreate) -> Patient:
 
     return patient
 
-# ===== 3.2 환자 목록 조회 [B] =====
 
+# ===== 3.2 환자 목록 조회 [B] =====
 async def get_patients(
     db: AsyncSession,
     name: str | None,

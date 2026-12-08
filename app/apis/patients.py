@@ -1,15 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 
-from app.core.dependencies import DbSession, get_staff_user
+from app.core.dependencies import DbSession, MedicalUser, StaffUser   # DB 세션, 권한 확인 (뼈대)
 from app.models.enums import Gender
-from app.schemas.patients import PatientResponse
-from app.services import patient_service
-
-from app.core.dependencies import DbSession, StaffUser   # DB 세션, 권한 확인 (뼈대)
-from app.schemas.patients import PatientDetailResponse, PatientResponse, PatientUpdateRequest   # 상세 조회 응답 양식
-from app.services import patient_service                 # 환자 처리 로직
+from app.schemas.patients import (                                     # 환자 요청 · 응답 양식
+    PatientCreate,
+    PatientDetailResponse,
+    PatientResponse,
+    PatientUpdateRequest,
+)
+from app.services import patient_service                               # 환자 처리 로직
 
 
 router = APIRouter(prefix="/patients", tags=["patients"])   # main.py에서 /api/v1이 앞에 붙음 → /api/v1/patients
@@ -17,28 +18,20 @@ router = APIRouter(prefix="/patients", tags=["patients"])   # main.py에서 /api
 
 
 # ===== 3.1 환자 등록 [A] =====
-from app.core.dependencies import DbSession, MedicalUser
-from app.schemas.patients import PatientCreate, PatientResponse
-from app.services import patient_service
-
-
 @router.post("", response_model=PatientResponse, status_code=201)
 async def create_patient(
     data: PatientCreate,
     db: DbSession,
-    current_user: MedicalUser,
+    user: MedicalUser,
 ):
     return await patient_service.create_patient(db, data)
 
-# ===== 3.2 환자 목록 조회 [B] =====
 
-@router.get(
-    "",
-    response_model=list[PatientResponse],
-    dependencies=[Depends(get_staff_user)],
-)
+# ===== 3.2 환자 목록 조회 [B] =====
+@router.get("", response_model=list[PatientResponse])
 async def get_patients(
     db: DbSession,
+    user: StaffUser,
     name: str | None = None,
     gender: Gender | None = None,
     min_age: Annotated[int | None, Query(ge=0, le=150)] = None,
