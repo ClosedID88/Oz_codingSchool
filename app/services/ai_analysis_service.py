@@ -31,9 +31,19 @@ async def predict_pneumonia(db: AsyncSession, record_id: int):
 
 
 # ===== 3.2 예측 결과 목록 조회 [C] =====
-async def get_analyses(db: AsyncSession, record_id: int):
-    # TODO(C): 설계 문서 3.2 순서대로 작성
-    #   1. 진료기록이 없으면 404 "존재하지 않는 진료기록입니다."
-    #   2. ai_analysis_repository 로 결과 목록 가져와서 반환 (없으면 빈 목록 [])
-    #      정렬: created_at 최신순, 같으면 id 큰 순 (회의 결정 12/8)
-    raise HTTPException(status_code=501, detail="아직 구현 전입니다. (3.2 [C])")
+from app.models.ai_analysis_results import AIAnalysisResult
+
+async def get_analyses(db: AsyncSession, record_id: int) -> list[AIAnalysisResult]:
+    result = await medical_record_repository.get_medical_record_with_xray(
+        db, record_id
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="존재하지 않는 진료기록입니다.",
+        )
+
+    return await ai_analysis_repository.get_results_by_record_id(
+        db, record_id
+    )

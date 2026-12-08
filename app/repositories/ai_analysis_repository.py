@@ -12,5 +12,16 @@ from app.models.ai_analysis_results import AIAnalysisResult
 
 
 # ===== 3.2 예측 결과 목록 조회 [C] =====
-# TODO(C): 진료기록의 예측 결과를 모두 가져오기 (created_at 최신순, 같으면 id 큰 순)
-#   async def get_results_by_record_id(db: AsyncSession, record_id: int) -> list[AIAnalysisResult]:
+async def get_results_by_record_id(
+    db: AsyncSession, record_id: int
+) -> list[AIAnalysisResult]:
+    result = await db.execute(
+        select(AIAnalysisResult)
+        .where(AIAnalysisResult.record_id == record_id)
+        .order_by(
+            AIAnalysisResult.created_at.desc(),
+            AIAnalysisResult.id.desc(),
+        )
+    )
+
+    return list(result.scalars().all())
