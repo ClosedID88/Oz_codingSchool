@@ -5,7 +5,18 @@ router = APIRouter(prefix="/patients", tags=["patients"])   # main.py에서 /api
 
 
 # ===== 3.1 환자 등록 [A] =====
+from app.core.dependencies import DbSession, MedicalUser
+from app.schemas.patients import PatientCreate, PatientResponse
+from app.services import patient_service
 
+
+@router.post("", response_model=PatientResponse, status_code=201)
+async def create_patient(
+    data: PatientCreate,
+    db: DbSession,
+    current_user: MedicalUser,
+):
+    return await patient_service.create_patient(db, data)
 
 # ===== 3.2 환자 목록 조회 [B] =====
 

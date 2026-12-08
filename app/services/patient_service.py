@@ -1,5 +1,13 @@
 # ===== 3.1 환자 등록 [A] =====
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.patient import Patient
+from app.schemas.patients import PatientCreate
+from app.repositories import patient_repository
+
+
+async def create_patient(db: AsyncSession, data: PatientCreate) -> Patient:
+    return await patient_repository.create_patient(db, data)
 
 # ===== 3.2 환자 목록 조회 [B] =====
 
