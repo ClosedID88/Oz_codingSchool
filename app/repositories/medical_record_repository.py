@@ -16,8 +16,9 @@ async def save_record_with_xray(db: AsyncSession, record: MedicalRecord, xray: X
     await db.flush()                                            # 진료기록 id를 먼저 받아 옴 (아직 저장 확정 전)
     xray.record_id = record.id                                  # X-Ray를 방금 만든 진료기록에 연결
     db.add(xray)
-    await db.commit()                                           # 진료기록 + X-Ray를 한 번에 저장 (하나라도 실패하면 둘 다 저장 안 됨)
-    await db.refresh(record)                                    # DB가 채운 created_at 등을 다시 읽어 옴
+    await db.flush()                                            # X-Ray도 DB에 보내 둠 (아직 저장 확정 전)
+    await db.refresh(record)                                    # DB가 채운 created_at 등을 다시 읽어 옴 (확정 전에 먼저)
+    await db.commit()                                           # 마지막에 진료기록 + X-Ray를 한 번에 저장 확정
     return record
 
 

@@ -51,7 +51,8 @@ async def create_medical_record(
     try:
         record = await medical_record_repository.save_record_with_xray(db, record, xray)
     except Exception:
-        file_path.unlink(missing_ok=True)                       # DB 저장 실패 → 저장해 둔 이미지 파일도 지움
+        await db.rollback()                                     # DB 저장 실패 → 하던 저장을 모두 취소
+        file_path.unlink(missing_ok=True)                       # 저장해 둔 이미지 파일도 지움
         raise
 
     # 6. 응답 (설계 3.6 성공 응답 모양)
