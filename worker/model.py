@@ -1,7 +1,7 @@
 """
 AI 폐렴 예측 모델 (과제 1)
 
-- 서버가 켜질 때 이 파일이 한 번 import 되면서 모델을 메모리에 올려 둠
+- 서버가 켜질 때 main.py 의 lifespan 이 load_model() 을 한 번 불러 모델을 메모리에 올려 둠 (설계 문서 1.6)
   → 요청이 올 때마다 파일을 다시 읽지 않아서 빠름 (NFR-PRED-002: 3초 이내)
 - 가중치 파일: worker/models/model_state_dict.pth (구조는 빼고 숫자(가중치)만 들어 있는 파일)
 - 사용법: from worker.model import predict, MODEL_NAME
@@ -42,8 +42,12 @@ class SimpleCNN(nn.Module):
         return self.fc(self.conv(x))
 
 
-# ===== 2. 모델 불러오기 (서버 시작 시 한 번) =====
+# ===== 2. 모델 불러오기 (서버 시작 시 lifespan 에서 한 번) =====
+model: SimpleCNN | None = None                             # 메모리에 올라간 모델을 담아 둘 자리 (처음엔 비어 있음)
+
+
 def load_model() -> SimpleCNN:
+    global model                                           # 위의 model 자리에 넣기 위해
     model = SimpleCNN()                                    # 빈 구조를 먼저 만들고
     state_dict = torch.load(
         MODEL_PATH,
@@ -58,8 +62,6 @@ def load_model() -> SimpleCNN:
     return model
 
 
-model = load_model()                                       # ← 이 줄이 import 될 때 한 번 실행됨
-
 
 # ===== 3. 사진 손질 =====
 preprocess = transforms.Compose([
@@ -71,6 +73,8 @@ preprocess = transforms.Compose([
 # ===== 4. 예측 =====
 def predict(image_path: str | Path) -> dict:
     """사진 경로를 받아 {"is_pneumonia": bool, "confidence": 0~1 숫자} 를 돌려줌"""
+    if model is None:                                      # 서버 시작 때 load_model() 이 안 불렸으면
+        raise RuntimeError("모델이 아직 로딩되지 않았습니다.")
     with Image.open(image_path) as image:
         image = image.convert("L")                         # 흑백(L) 1채널로 (컬러·투명·16비트 사진도 모두 흑백으로)
         x = preprocess(image).unsqueeze(0)                 # 사진 1장 → [1, 1, 128, 128] 모양 (맨 앞 1 = 사진 개수)

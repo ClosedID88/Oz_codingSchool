@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -13,10 +14,17 @@ from app.apis.patients import router as patients_router                 # 환자
 from app.apis.ai_analyses import router as ai_analyses_router           # AI 폐렴 예측 API (7일차)
 
 from app.core.config import XRAY_DIR
+from worker.model import load_model                                     # AI 폐렴 예측 모델 불러오기 (7일차)
 
 API_PREFIX = "/api/v1"                                       # 설계 문서 1.1: 모든 API 주소 앞에 붙는 공통 경로
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    load_model()                                             # 서버 시작 시 모델을 한 번만 메모리에 올림 (설계 문서 1.6)
+    yield                                                    # ← 여기서 서버가 요청을 받기 시작함
+
+
+app = FastAPI(lifespan=lifespan)
 app.include_router(practice_router)
 app.include_router(users_router, prefix=API_PREFIX)          # /users/... → /api/v1/users/...
 app.include_router(admin_router, prefix=API_PREFIX)          # /admin/... → /api/v1/admin/...
