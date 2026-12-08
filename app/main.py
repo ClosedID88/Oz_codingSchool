@@ -10,6 +10,7 @@ from app.apis.practice_apis import router as practice_router
 from app.apis.users import router as users_router            # 회원 API
 from app.apis.medical_records import router as medical_records_router   # 진료기록 API
 from app.apis.patients import router as patients_router                 # 환자 API
+from app.apis.ai_analyses import router as ai_analyses_router           # AI 폐렴 예측 API (7일차)
 
 from app.core.config import XRAY_DIR
 
@@ -21,6 +22,7 @@ app.include_router(users_router, prefix=API_PREFIX)          # /users/... → /a
 app.include_router(admin_router, prefix=API_PREFIX)          # /admin/... → /api/v1/admin/...
 app.include_router(patients_router, prefix=API_PREFIX)          # /patients/... → /api/v1/patients/...
 app.include_router(medical_records_router, prefix=API_PREFIX)   # /medical-records/... → /api/v1/medical-records/...
+app.include_router(ai_analyses_router, prefix=API_PREFIX)       # /medical-records/{id}/predict, /analyses (7일차)
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
