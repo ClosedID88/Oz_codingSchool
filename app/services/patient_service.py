@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import HTTPException                 # 에러 응답을 보내는 도구
 from sqlalchemy.ext.asyncio import AsyncSession   # DB 세션 타입
 
@@ -5,6 +7,8 @@ from app.core.config import BASE_DIR
 from app.models.patient import Patient            # 환자 DB 모델
 from app.repositories import patient_repository   # 환자 DB 함수 모음
 from app.schemas.patients import PatientUpdateRequest
+
+logger = logging.getLogger(__name__)              # 이 파일용 로그 기록 도구 (로그에 파일 위치가 함께 찍힘)
 
 
 # ===== 3.1 환자 등록 [A] =====
@@ -38,4 +42,7 @@ async def delete_patient(db: AsyncSession, patient_id: int) -> None:
     await patient_repository.delete_patient(db, patient_id)                   # DB 삭제 (진료기록 · X-Ray CASCADE)
     for image_url in image_urls:
         file_path = BASE_DIR / image_url.lstrip("/")                          # /media/xrays/a.png → 프로젝트/media/xrays/a.png
-        file_path.unlink(missing_ok=True)                                     # 파일 삭제
+        try:
+            file_path.unlink(missing_ok=True)                                 # 파일 삭제 (없으면 그냥 넘어감)
+        except OSError:                                                       # 권한 문제 등으로 지우지 못하면
+            logger.warning("X-Ray 파일 삭제 실패: %s", file_path)                # 남은 파일 경로를 서버 로그에 기록하고 다음 파일 계속
