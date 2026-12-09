@@ -94,6 +94,7 @@ class UserListItem(BaseModel):                         # 3.5 회원 목록 (요�
 class MeResponse(BaseModel):                           # 3.7 마이페이지, 3.8 수정 결과 (요구사항 REQ-USER-006 항목 그대로)
     model_config = ConfigDict(from_attributes=True)
 
+    id: int                                            # 8일차 추가: 화면(관리자 회원 관리)이 '나'를 찾을 때 씀
     name: str
     email: str
     department: Department
