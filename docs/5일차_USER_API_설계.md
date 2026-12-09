@@ -83,7 +83,7 @@ API 요청·응답 값은 프론트엔드(`static/`)가 보내는 값을 기준�
 | REQ-USER-001 | 회원가입 | POST | `/users/signup` | ❌ | - |
 | REQ-USER-002 | 로그인 | POST | `/users/login` | ❌ | - |
 | NFR-USER-001 | 토큰 재발급 | POST | `/users/refresh` | 쿠키 | - |
-| REQ-USER-003 | 로그아웃 | POST | `/users/logout` | ✅ | 전체 |
+| REQ-USER-003 | 로그아웃 | POST | `/users/logout` | ❌ | - |
 | REQ-USER-004 | 회원 목록 조회 | GET | `/admin/users` | ✅ | admin |
 | REQ-USER-005 | 회원 권한 변경 | PATCH | `/admin/users/role` | ✅ | admin |
 | REQ-USER-006 | 마이페이지 조회 | GET | `/users/me` | ✅ | 전체 |
@@ -146,11 +146,11 @@ API 요청·응답 값은 프론트엔드(`static/`)가 보내는 값을 기준�
 | 항목 | 내용 |
 |---|---|
 | 메서드 · 경로 | `POST /users/logout` |
-| 인증 · 권한 | 로그인 필요 · 전체 |
+| 인증 · 권한 | 불필요 |
 | 요청 | 본문 없음 |
 | 성공 응답 | **200** · `{"detail": "로그아웃되었습니다."}` + `refresh_token` 쿠키 삭제 |
-| 실패 응답 | 401 토큰 없음·만료 |
-| 비고 | 프론트엔드가 저장한 Access Token을 지우고 로그인 페이지로 이동 |
+| 실패 응답 | 없음 |
+| 비고 | 프론트엔드가 저장한 Access Token을 지우고 로그인 페이지로 이동<br>8일차: 회원 탈퇴 직후 · 토큰 만료 시 logout ↔ refresh 무한 반복을 막기 위해 로그인 확인 제거 |
 
 ### 3.5 회원 목록 조회 (REQ-USER-004)
 
