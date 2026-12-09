@@ -13,10 +13,10 @@ class User(Base):
 
     # ERD에는 integer지만, xray_images.uploader_id(bigint)와 타입이 같아야 연결(FK)이 돼서 bigint로 맞춤
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    email: Mapped[str | None] = mapped_column(String(255), unique=True)
-    hashed_password: Mapped[str | None] = mapped_column(String(255))
-    name: Mapped[str | None] = mapped_column(String(20))
-    phone_number: Mapped[str | None] = mapped_column(String(20), unique=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)        # 필수
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)           # 필수
+    name: Mapped[str] = mapped_column(String(20), nullable=False)                       # 필수
+    phone_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)  # 필수
     gender: Mapped[Gender] = mapped_column(Enum(Gender), nullable=False)
     department: Mapped[Department] = mapped_column(Enum(Department), nullable=False)
     role: Mapped[Role] = mapped_column(Enum(Role), nullable=False)
