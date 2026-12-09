@@ -49,7 +49,7 @@ async def refresh(
 
 # 3.4 로그아웃 [B]
 @router.post("/logout", response_model=MessageResponse)
-async def logout(response: Response, user: CurrentUser):        # user: 로그인 확인용 (토큰 없으면 401)
+async def logout(response: Response):
     delete_refresh_cookie(response)                             # 쿠키 삭제
     return MessageResponse(detail="로그아웃되었습니다.")
 
