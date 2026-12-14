@@ -42,6 +42,15 @@ services:
       interval: 5s
       timeout: 20s
       retries: 10
+      
+  # ---------------- Redis ----------------
+  redis:
+    image: redis:7.4                             # Redis 공식 이미지
+    healthcheck:                                 # Redis 정상 작동 여부 확인
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:                                         # 위에서 쓴 이름 있는 볼륨 목록
   mysql_volume:
