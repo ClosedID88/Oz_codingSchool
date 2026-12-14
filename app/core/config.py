@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     DB_PORT: str = "3306"
     DB_NAME: str = "ai_health"
 
+    # Redis 연결 설정
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+
     # JWT (NFR-USER-001)
     SECRET_KEY: str                              # 토큰 서명용 비밀 키 (기본값 없음 → .env에 없으면 서버 시작 시 에러)
     JWT_ALGORITHM: str = "HS256"                 # 토큰 서명 방식

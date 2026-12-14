@@ -1,0 +1,43 @@
+# 환경 변수 파일
+.env
+.env.*
+*.env
+envs/
+
+# 파이썬 캐시
+**/__pycache__
+**/*.py[cod]
+
+# 라이브러리 캐시
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+
+# 도커 관련 설정 파일
+**/Dockerfile*
+**/.dockerignore
+docker-compose*.yml
+compose*.yaml
+
+# 문서
+docs/
+**/*.md
+
+# IDE 설정 파일
+.idea/
+.vscode/
+**/settings.json
+**/.DS_Store
+
+# 로컬 가상환경
+.venv
+.python-version
+
+# Git 기록
+.git
+.gitignore
+
+# FastAPI 관련 코드 및 정적 파일
+app/
+static/
+media/
