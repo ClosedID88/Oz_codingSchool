@@ -31,6 +31,11 @@ LOCK_KEY_PREFIX = "ai:prediction:lock:"
 LOCK_TIMEOUT = 30        # Lock 최대 유지 시간(초)
 LOCK_WAIT_TIMEOUT = 15   # Lock 획득 최대 대기 시간(초)
 
+# 미완료 작업 및 복구된 예측 결과 재사용 설정
+TASK_KEY_PREFIX = "ai:prediction:task:"
+RESULT_KEY_PREFIX = "ai:prediction:stored-result:"
+TASK_TTL = 300  # 기존 작업 ID 보관 시간(초)
+
 
 # ===== 공통 (뼈대) =====
 def xray_url_to_path(image_url: str) -> Path:
@@ -61,19 +66,25 @@ def verify_image(image_path: Path) -> None:
         image.verify()
 
 
-async def request_prediction(image_path: Path) -> dict:
-    task_id = str(uuid4())
-    result_channel = f"{RESULT_CHANNEL_PREFIX}{task_id}"
+async def request_prediction(
+    record_id: int,
+    image_path: Path,
+) -> dict:
+    task_key = f"{TASK_KEY_PREFIX}{record_id}:{MODEL_NAME}"
 
-    task = {
-        "task_id": task_id,
-        "image_path": str(image_path),
-        "ai_model": MODEL_NAME,
-    }
+    async with asyncio.timeout(PREDICTION_TIMEOUT):
+        # 기존 미완료 작업의 task_id 확인
+        task_id = await redis_client.get(task_key)
+        is_new_task = task_id is None
 
-    async with redis_client.pubsub() as pubsub:
-        async with asyncio.timeout(PREDICTION_TIMEOUT):
-            # 결과 채널을 먼저 구독하고 구독 완료 확인
+        if is_new_task:
+            task_id = str(uuid4())
+
+        result_channel = f"{RESULT_CHANNEL_PREFIX}{task_id}"
+        result_key = f"{RESULT_KEY_PREFIX}{task_id}"
+
+        async with redis_client.pubsub() as pubsub:
+            # 결과 채널 구독 및 구독 완료 확인
             await pubsub.subscribe(result_channel)
 
             while True:
@@ -82,23 +93,55 @@ async def request_prediction(image_path: Path) -> dict:
                 if message and message["type"] == "subscribe":
                     break
 
-            # Redis Queue에 AI 작업 등록
-            await redis_client.rpush(TASK_QUEUE, json.dumps(task))
+            if is_new_task:
+                task = {
+                    "task_id": task_id,
+                    "image_path": str(image_path),
+                    "ai_model": MODEL_NAME,
+                }
 
-            # Worker가 전달한 예측 결과 수신
-            while True:
-                message = await pubsub.get_message(
-                    ignore_subscribe_messages=True,
-                    timeout=1.0,
+                # 작업 ID 저장과 Queue 등록을 하나의 트랜잭션으로 처리
+                async with redis_client.pipeline(
+                    transaction=True
+                ) as pipe:
+                    pipe.set(task_key, task_id, ex=TASK_TTL)
+                    pipe.rpush(TASK_QUEUE, json.dumps(task))
+                    await pipe.execute()
+
+                logger.info(
+                    "신규 AI 작업 등록: task_id=%s", task_id
                 )
 
-                if message and message["type"] == "message":
-                    result = json.loads(message["data"])
+            else:
+                logger.info(
+                    "기존 AI 작업 재사용: task_id=%s", task_id
+                )
 
-                    if result.get("error"):
-                        raise RuntimeError(result["error"])
+            while True:
+                # Worker가 이미 처리한 결과가 있는지 확인
+                result_data = await redis_client.get(result_key)
 
-                    return result
+                if result_data is None:
+                    # 아직 결과가 없다면 Pub/Sub 메시지 대기
+                    message = await pubsub.get_message(
+                        ignore_subscribe_messages=True,
+                        timeout=1.0,
+                    )
+
+                    if message and message["type"] == "message":
+                        result_data = message["data"]
+
+                if result_data is None:
+                    continue
+
+                result = json.loads(result_data)
+
+                if result.get("error"):
+                    # 실패한 작업은 다음 요청에서 새로 실행
+                    await redis_client.delete(task_key)
+                    raise RuntimeError(result["error"])
+
+                return result
 
 
 # ===== 3.1 폐렴 예측 실행 [B] =====
@@ -174,7 +217,7 @@ async def _predict_pneumonia(
 
     try:
         await run_in_threadpool(verify_image, image_path)
-        prediction = await request_prediction(image_path)
+        prediction = await request_prediction(record_id, image_path)
 
     except TimeoutError as exc:
         logger.exception("AI 예측 응답 시간 초과: record_id=%s", record_id)
