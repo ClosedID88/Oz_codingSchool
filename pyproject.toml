@@ -13,6 +13,7 @@ dependencies = [
     "pillow>=12.0.0",
     "pydantic-settings>=2.13.1",
     "pyjwt>=2.15.1",
+    "redis>=8.2.0",
     "sqlalchemy[asyncio]>=2.0.49",
     "torch>=2.9.0",
     "torchvision>=0.24.0",

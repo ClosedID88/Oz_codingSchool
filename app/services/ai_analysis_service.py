@@ -1,19 +1,30 @@
+import asyncio
+import json
 import logging
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import HTTPException
 from PIL import Image, UnidentifiedImageError
+from redis.exceptions import RedisError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import XRAY_DIR
+from app.core.redis_client import redis_client
 from app.models.medical_record import MedicalRecord
 from app.models.ai_analysis_results import AIAnalysisResult
 from app.repositories import ai_analysis_repository, medical_record_repository
-from worker.model import MODEL_NAME, predict          # 서버 시작 시 모델이 메모리에 올라감 (worker/model.py)
 
 logger = logging.getLogger(__name__)
+
+MODEL_NAME = "SimpleCNN-Pneumonia-v1"
+
+# AI 작업 큐 및 결과 수신 설정 (Worker와 동일하게 사용)
+TASK_QUEUE = "ai:prediction:queue"
+RESULT_CHANNEL_PREFIX = "ai:prediction:result:"
+PREDICTION_TIMEOUT = 10  # 결과 수신 최대 대기 시간(초)
 
 
 # ===== 공통 (뼈대) =====
@@ -43,6 +54,46 @@ async def get_record_or_404(
 def verify_image(image_path: Path) -> None:
     with Image.open(image_path) as image:
         image.verify()
+
+
+async def request_prediction(image_path: Path) -> dict:
+    task_id = str(uuid4())
+    result_channel = f"{RESULT_CHANNEL_PREFIX}{task_id}"
+
+    task = {
+        "task_id": task_id,
+        "image_path": str(image_path),
+        "ai_model": MODEL_NAME,
+    }
+
+    async with redis_client.pubsub() as pubsub:
+        async with asyncio.timeout(PREDICTION_TIMEOUT):
+            # 결과 채널을 먼저 구독하고 구독 완료 확인
+            await pubsub.subscribe(result_channel)
+
+            while True:
+                message = await pubsub.get_message(timeout=1.0)
+
+                if message and message["type"] == "subscribe":
+                    break
+
+            # Redis Queue에 AI 작업 등록
+            await redis_client.rpush(TASK_QUEUE, json.dumps(task))
+
+            # Worker가 전달한 예측 결과 수신
+            while True:
+                message = await pubsub.get_message(
+                    ignore_subscribe_messages=True,
+                    timeout=1.0,
+                )
+
+                if message and message["type"] == "message":
+                    result = json.loads(message["data"])
+
+                    if result.get("error"):
+                        raise RuntimeError(result["error"])
+
+                    return result
 
 
 # ===== 3.1 폐렴 예측 실행 [B] =====
@@ -76,7 +127,21 @@ async def predict_pneumonia(
 
     try:
         await run_in_threadpool(verify_image, image_path)
-        prediction = await run_in_threadpool(predict, image_path)
+        prediction = await request_prediction(image_path)
+
+    except TimeoutError as exc:
+        logger.exception("AI 예측 응답 시간 초과: record_id=%s", record_id)
+        raise HTTPException(
+            status_code=504,
+            detail="AI 예측 응답 시간이 초과되었습니다.",
+        ) from exc
+
+    except RedisError as exc:
+        logger.exception("Redis 작업 요청 실패: record_id=%s", record_id)
+        raise HTTPException(
+            status_code=503,
+            detail="AI 예측 서비스를 사용할 수 없습니다.",
+        ) from exc
 
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         logger.exception("X-Ray 이미지 처리에 실패했습니다: %s", image_path)
