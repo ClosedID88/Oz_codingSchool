@@ -25,4 +25,7 @@ RUN uv sync --frozen --no-default-groups --group ai --no-install-project
 COPY worker/ ./worker/
 
 # 8) Worker 실행
+# 컨테이너 종료 시 SIGINT를 전달하여 Worker 종료 및 자원 정리 수행
+STOPSIGNAL SIGINT
+
 CMD ["python", "-m", "worker.main"]
