@@ -26,6 +26,11 @@ TASK_QUEUE = "ai:prediction:queue"
 RESULT_CHANNEL_PREFIX = "ai:prediction:result:"
 PREDICTION_TIMEOUT = 10  # 결과 수신 최대 대기 시간(초)
 
+# 동일 진료기록 및 모델의 동시 예측 요청 방지
+LOCK_KEY_PREFIX = "ai:prediction:lock:"
+LOCK_TIMEOUT = 30        # Lock 최대 유지 시간(초)
+LOCK_WAIT_TIMEOUT = 15   # Lock 획득 최대 대기 시간(초)
+
 
 # ===== 공통 (뼈대) =====
 def xray_url_to_path(image_url: str) -> Path:
@@ -98,6 +103,48 @@ async def request_prediction(image_path: Path) -> dict:
 
 # ===== 3.1 폐렴 예측 실행 [B] =====
 async def predict_pneumonia(
+    db: AsyncSession,
+    record_id: int,
+) -> AIAnalysisResult:
+    lock_key = f"{LOCK_KEY_PREFIX}{record_id}:{MODEL_NAME}"
+
+    lock = redis_client.lock(
+        lock_key,
+        timeout=LOCK_TIMEOUT,
+        blocking_timeout=LOCK_WAIT_TIMEOUT,
+    )
+
+    try:
+        # 동일 진료기록 및 모델에 대한 Lock 획득
+        acquired = await lock.acquire()
+
+        if not acquired:
+            raise HTTPException(
+                status_code=503,
+                detail="AI 예측 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.",
+            )
+
+        try:
+            # 기존 트랜잭션 종료 후 최신 DB 데이터 조회
+            await db.rollback()
+
+            # 기존 예측 결과 확인 및 AI 예측 처리
+            return await _predict_pneumonia(db, record_id)
+
+        finally:
+            # 예측 처리 완료 또는 오류 발생 시 Lock 해제
+            await lock.release()
+
+    except RedisError as exc:
+        logger.exception("Redis Lock 처리 실패: record_id=%s", record_id)
+        raise HTTPException(
+            status_code=503,
+            detail="AI 예측 서비스를 사용할 수 없습니다.",
+        ) from exc
+
+    
+# ===== 3.1 폐렴 예측 처리 =====
+async def _predict_pneumonia(
     db: AsyncSession,
     record_id: int,
 ) -> AIAnalysisResult:
