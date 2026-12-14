@@ -42,3 +42,6 @@ docs/
 
 # (추가) 업로드된 X-Ray 이미지: 실행 중에 생기는 데이터
 media/
+
+# AI Worker 관련 코드 및 모델 가중치
+worker/

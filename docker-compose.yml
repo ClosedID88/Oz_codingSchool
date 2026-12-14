@@ -12,6 +12,9 @@ services:
     environment:
       DB_HOST: mysql                             # 컨테이너끼리는 "서비스 이름"으로 찾음 (localhost 아님)
       DB_PORT: "3306"                            # mysql 컨테이너 안쪽 포트
+      REDIS_HOST: redis                          # Redis 서비스 이름
+      REDIS_PORT: "6379"                         # Redis 컨테이너 내부 포트
+      REDIS_DB: "0"                              # Redis DB 번호
       WATCHFILES_FORCE_POLLING: "true"           # 윈도우에서 --reload가 파일 변경을 못 알아챌 때 대비
     volumes:
       - .:/app                                   # 로컬 프로젝트 폴더를 컨테이너 /app에 연결 → 수정한 코드가 바로 반영
@@ -24,6 +27,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy               # mysql이 준비 완료된 뒤에 fastapi 시작
+      redis:
+        condition: service_healthy               # Redis 준비 완료 후 FastAPI 시작
 
   # ---------------- MySQL DB ----------------
   mysql:
@@ -51,6 +56,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # ---------------- AI Worker ----------------
+  ai-worker:
+    build:
+      context: .                                 # 빌드 기준 폴더: 프로젝트 루트
+      dockerfile: worker/Dockerfile              # Worker 전용 도커파일
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+    volumes:
+      - media_volume:/app/media:ro               # FastAPI와 X-Ray 이미지 공유 (읽기 전용)
+    depends_on:
+      redis:
+        condition: service_healthy               # Redis 준비 완료 후 Worker 시작
 
 volumes:                                         # 위에서 쓴 이름 있는 볼륨 목록
   mysql_volume:

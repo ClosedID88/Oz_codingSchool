@@ -4,21 +4,34 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
+# FastAPI와 Worker 공통 의존성
 dependencies = [
+    "pillow>=12.0.0",
+    "redis>=8.2.0",
+]
+
+[dependency-groups]
+# FastAPI 앱 의존성
+app = [
     "alembic>=1.18.4",
     "asyncmy>=0.2.11",
     "bcrypt>=5.1.0",
     "cryptography>=46.0.6",
     "fastapi[standard]>=0.135.3",
-    "pillow>=12.0.0",
     "pydantic-settings>=2.13.1",
     "pyjwt>=2.15.1",
-    "redis>=8.2.0",
     "sqlalchemy[asyncio]>=2.0.49",
-    "torch>=2.9.0",
-    "torchvision>=0.24.0",
     "uuid6>=2025.0.1",
 ]
+
+# AI Worker 의존성
+ai = [
+    "torch>=2.9.0",
+    "torchvision>=0.24.0",
+]
+
+[tool.uv]
+default-groups = ["app", "ai"]
 
 # torch · torchvision: 리눅스(도커)·윈도우는 CPU 전용 버전을 받음 (GPU 버전은 몇 GB라 너무 큼)
 # 맥은 기본(PyPI) 버전이 원래 CPU용이라 그대로 받음
